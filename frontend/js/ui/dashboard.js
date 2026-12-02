@@ -138,7 +138,7 @@ function renderizarTabelaDivergencias(lista) {
                <span class="id-secundario">${item.codigo_transacao_banco || 'Sem transação'}</span>
             </div>
          </td>
-         <td><span class="badge-status ${info.classe}"><span class="status-dot"></span>${info.texto}</span></td>
+         <td><span class="badge-status ${info.classe}">${info.texto}</span></td>
          <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
          <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
          <td class="col-numero valor-destaque">${formatarMoeda(item.valor_diferenca)}</td>

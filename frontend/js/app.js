@@ -1,5 +1,6 @@
 // importando o arquivo de dashboard 
 import { carregarDashboard } from "./ui/dashboard.js";
+import { carregarRelatorios, inicializarEventosRelatorios } from './ui/relatorios.js';
 
 document.addEventListener('DOMContentLoaded', () => {
    // selecão dos elementos do DOM
@@ -383,10 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
                <td class="col-numero">${valorEsperadoFormatado}</td>
                <td class="col-numero valor-destaque ${classeValorRecebido}">${valorRecebidoFormatado}</td>
                <td class="col-status">
-                  <span class="badge-status ${statusInfo.classe}">
-                     <span class="status-dot"></span>
-                     ${statusInfo.texto}
-                  </span>
+                  <span class="badge-status ${statusInfo.classe}">${statusInfo.texto}</span>
                </td>
             `;
 
@@ -432,9 +430,9 @@ document.addEventListener('DOMContentLoaded', () => {
       irParaEtapa(1);
    });
 
-   // navegação entre upload e dashboard na sidebar
+   // navegação entre abas na sidebar
    document.querySelectorAll('.nav-sidebar a[data-view]').forEach(link => {
-      link.addEventListener('click', e => {
+      link.addEventListener('click', async e => {
          e.preventDefault();
          const viewAlvo = link.dataset.view;
 
@@ -444,10 +442,13 @@ document.addEventListener('DOMContentLoaded', () => {
          document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('oculto'));
          document.querySelector(`#view-${viewAlvo}`).classList.remove('oculto');
 
-         if (viewAlvo === 'dashboard') carregarDashboard();
+         if (viewAlvo === 'dashboard') await carregarDashboard();
+         if (viewAlvo === 'relatorios') await carregarRelatorios();
       });
    });
 
    // botao e atualizar o dashboard
    document.querySelector('#btn-atualizar-dashboard')?.addEventListener('click', carregarDashboard);
+
+   inicializarEventosRelatorios();
 });

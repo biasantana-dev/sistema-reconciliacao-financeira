@@ -275,6 +275,7 @@
             </div>
          </section>
 
+         <!-- seção de dashboard -->
          <section id="view-dashboard" class="view-section oculto">
             <div class="dashboard-header">
 
@@ -384,12 +385,12 @@
             </article>
          </section>
 
-
-         <section id="view-relatorios" class="view-section ">
+         <!-- seção de relatórios -->
+         <section id="view-relatorios" class="view-section oculto">
             <header class="dashboard-header">
                <div>
-                  <h1>Relatórios Gerenciais</h1>
-                  <p>Consolidação de perdas financeiras, pendências operacionais e exportação para auditoria.</p>
+                  <h1>Relatórios Genrenciais</h1>
+                  <p>Fechamento de perdas. sobras não identficadas e exportação para auditoria.</p>
                </div>
 
                <div class="relatorio-acoes-topo">
@@ -417,57 +418,68 @@
                </div>
             </header>
 
-            <!-- 3 KPIs gerenciais usando os mesmos cards do Dashboard -->
-            <div class="relatorio-kpis-grid">
-               <article class="dash-card kpi-card">
-                  <span class="dash-label">PERDAS A APURAR (A RECEBER)</span>
-                  <strong class="dash-valor alerta" id="rel-kpi-perdas">R$ 0,00</strong>
-                  <span class="dash-sub">Vendas ausentes no banco + diferenças de taxa</span>
+            <!-- demonstrativo  + barras por categorias -->
+            <div class="relatorio-resumo-grid">
+
+               <!-- esquerda: balanço financeiro das divergencias -->
+               <article class="dash-card balanco-card">
+                  <div class="chart-header">
+                     <div>
+                        <h3>Demonstrativo de Divergências</h3>
+                        <span class="dash-sub">Posição financeira consolidada das pendências em aberto</span>
+                     </div>
+                  </div>
+
+                  <div class="balanco-lista">
+                     <div class="balanco-item borda-alerta">
+                        <div class="balanco-info">
+                           <span class="balanco-titulo">Perdas A Apurar (A Receber)</span>
+                           <span class="balanco-desc">Vendas ausentes no banco e diferenças de repasse</span>
+                        </div>
+
+                        <strong class="balanco-valor cor-indigo" id="rel-balanco-sobras">R$ 0,00</strong>
+                     </div>
+
+                     <div class="balanco-item borda-indigo">
+                        <div class="balanco-info">
+                           <span class="balanco-titulo">Sobras Não Identificadas</span>
+                           <span class="balanco-desc">Créditos bancários sem pedido correspondente no sistema</span>
+                        </div>
+                        <strong class="balanco-valor cor-indigo" id="rel-balanco-sobras">R$ 0,00</strong>
+                     </div>
+
+                     <div class="balanco-item borda-aviso">
+                        <div class="balanco-info">
+                           <span class="balanco-titulo">Pendências de Compensação</span>
+                           <span class="balanco-desc">Valores Conciliados com liquidação em data divergente</span>
+                        </div>
+
+                        <strong class="balanco-valor cor-aviso" id="rel-balanco-prazo">R$ 0,00</strong>
+                     </div>
+
+                     <div class="balanco-rodape">
+                        <span>Difenrença Líquida (Perdas - Sobras)</span>
+                        <strong id="rel-balanco-liquido">R$ 0,00</strong>
+                     </div>
+                  </div>
                </article>
 
-               <article class="dash-card kpi-card">
-                  <span class="dash-label">SOBRAS NÃO IDENTIFICADAS</span>
-                  <strong class="dash-valor indigo" id="rel-kpi-sobras">R$ 0,00</strong>
-                  <span class="dash-sub">Créditos no extrato sem pedido vinculado</span>
-               </article>
+               <!-- direita: distribuiçao interativa por regra de negocio -->
+               <article class="dash-card categorias-card">
+                  <div class="chart-header">
+                     <div>
+                        <h3>Composição por Causa Raiz</h3>
+                        <span class="dash-sub">Clique em uma categoria para filtrar a auditoria abaixo</span>
+                     </div>
+                  </div>
 
-               <article class="dash-card kpi-card">
-                  <span class="dash-label">PENDÊNCIAS DE COMPENSAÇÃO</span>
-                  <strong class="dash-valor aviso" id="rel-kpi-prazo">R$ 0,00</strong>
-                  <span class="dash-sub">Valores batidos com divergência de data (D+N)</span>
+                  <div class="categorias-lista" id="rel-lista-categorias">
+                     <p class="texto-vazio">Carregando distribuiçao...</p>
+                  </div>
                </article>
             </div>
 
-            <!-- resumo consolidado por categoria -->
-            <article class="dash-card relatorio-bloco">
-               <div class="chart-header">
-                  <div>
-                     <h3>Resumo por Categoria de Inconsistência</h3>
-                     <span class="dash-sub">Distribuição financeira consolidada por regra de negócio</span>
-                  </div>
-               </div>
-
-               <div class="tabela-wrapper">
-                  <table class="tabela-resultados">
-                     <thead>
-                        <tr>
-                           <th>CATEGORIA</th>
-                           <th>OCORRÊNCIAS</th>
-                           <th class="col-numero">VALOR ESPERADO</th>
-                           <th class="col-numero">VALOR RECEBIDO</th>
-                           <th class="col-numero">IMPACTO LÍQUIDO</th>
-                        </tr>
-                     </thead>
-                     <tbody id="tbody-relatorio-categorias">
-                        <tr>
-                           <td class="texto-vazio" colspan="5">Carregando resumo gerencial...</td>
-                        </tr>
-                     </tbody>
-                  </table>
-               </div>
-            </article>
-
-            <!-- tabela de divergências filtrável + exportação -->
+            <!-- tabela de auditoria -->
             <article class="dash-card relatorio-bloco">
                <div class="chart-header relatorio-filtro-header">
                   <div>
@@ -476,7 +488,7 @@
                   </div>
 
                   <div class="filtro-grupo">
-                     <span>Filtrar por status:</span>
+                     <span>Filtrar por ocorrência:</span>
 
                      <div class="dropdown-custom" id="dropdown-filtro-relatorio">
                         <input type="hidden" id="filtro-tipo-relatorio" value="TODOS">
@@ -492,24 +504,21 @@
                         </button>
 
                         <ul class="dropdown-menu oculto" id="menu-dropdown-relatorio" role="listbox">
-                           <li class="dropdown-item active" data-value="TODOS">
-                              <span class="dropdown-dot neutro"></span>
+                           <li class="dropdown-item active" data-value="TODOS" role="option" aria-selected="true">
                               Todas as divergências
                            </li>
-                           <li class="dropdown-item" data-value="NAO_ENCONTRADO_NO_BANCO">
-                              <span class="dropdown-dot alerta"></span>
+                           <li class="dropdown-item" data-value="NAO_ENCONTRADO_NO_BANCO" role="option"
+                              aria-selected="false">
                               Ausente no Banco
                            </li>
-                           <li class="dropdown-item" data-value="NAO_ENCONTRADO_NO_SISTEMA">
-                              <span class="dropdown-dot aviso"></span>
+                           <li class="dropdown-item" data-value="NAO_ENCONTRADO_NO_SISTEMA" role="option"
+                              aria-selected="false">
                               Ausente no Sistema
                            </li>
-                           <li class="dropdown-item" data-value="DIFERENCA_VALOR">
-                              <span class="dropdown-dot alerta"></span>
+                           <li class="dropdown-item" data-value="DIFERENCA_VALOR" role="option" aria-selected="false">
                               Diferença de Valor
                            </li>
-                           <li class="dropdown-item" data-value="DIFERENCA_DATA">
-                              <span class="dropdown-dot aviso"></span>
+                           <li class="dropdown-item" data-value="DIFERENCA_DATA" role="option" aria-selected="false">
                               Diferença de Data
                            </li>
                         </ul>
@@ -521,14 +530,15 @@
                   <table class="tabela-resultados">
                      <thead>
                         <tr>
-                           <th>PEDIDO / TRANSAÇÃO</th>
-                           <th>DATAS (VENDA / BANCO)</th>
+                           <th>IDENTIFICAÇÃO</th>
+                           <th>VENDA / BANCO</th>
                            <th>OCORRÊNCIA</th>
                            <th class="col-numero">ESPERADO</th>
                            <th class="col-numero">RECEBIDO</th>
                            <th class="col-numero">DIFERENÇA</th>
                         </tr>
                      </thead>
+
                      <tbody id="tbody-relatorio-itens">
                         <tr>
                            <td class="texto-vazio" colspan="6">Nenhuma divergência encontrada.</td>
