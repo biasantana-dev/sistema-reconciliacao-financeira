@@ -1,0 +1,274 @@
+let itensCache = [];
+
+const formatarMoeda = (valor) => {
+   return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+};
+
+const formatarDataBR = (dataISO) => {
+   if (!dataISO) return '—';
+   const parteData = String(dataISO).split('T')[0];
+   const [ano, mes, dia] = parteData.split('-');
+   if (!ano || !mes || !dia) return '—';
+   return `${dia}/${mes}/${ano}`;
+};
+
+const obterInfoCategoria = (tipo) => {
+   const mapa = {
+      NAO_ENCONTRADO_NO_BANCO: { texto: 'Ausente no Banco', classe: 'alerta' },
+      DIFERENCA_VALOR: { texto: 'Diferença de Valor', classe: 'aviso' },
+      NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'indigo' },
+      DIFERENCA_DATA: { texto: 'Diferença de Data', classe: 'prazo' }
+   };
+
+   return mapa[tipo] || { texto: tipo, classe: 'prazo' };
+};
+
+const aplicarFiltro = (valorFiltro) => {
+   const inputHidden = document.getElementById('filtro-tipo-relatorio');
+   const textoSelecionado = document.getElementById('texto-dropdown-relatorio');
+   const itensMenu = document.querySelectorAll('#menu-dropdown-relatorio .dropdown-item');
+   const barrasCategoria = document.querySelectorAll('.categoria-barra-item');
+
+   if (inputHidden) inputHidden.value = valorFiltro;
+
+   itensMenu.forEach(el => {
+      const ativo = el.dataset.value === valorFiltro;
+      el.classList.toggle('active', ativo);
+      el.setAttribute('aria-selected', String(ativo));
+      if (ativo && textoSelecionado) {
+         textoSelecionado.textContent = el.textContent.trim();
+      }
+   });
+
+   barrasCategoria.forEach(barra => {
+      barra.classList.toggle('ativa', barra.dataset.tipo === valorFiltro);
+   });
+
+   renderizarTabelaItens(obterItensFiltrados());
+};
+
+const renderizarBalancoRelatorio = (resumo = {}) => {
+   const perdas = Number(resumo.perdas_a_apurar || 0);
+   const sobras = Number(resumo.sobras_nao_identificadas || 0);
+   const prazo = Number(resumo.pendencias_prazo || 0);
+   const liquido = Number((perdas - sobras).toFixed(2));
+
+   document.getElementById('rel-balanco-perdas').textContent = formatarMoeda(perdas);
+   document.getElementById('rel-balanco-sobras').textContent = formatarMoeda(sobras);
+   document.getElementById('rel-balanco-prazo').textContent = formatarMoeda(prazo);
+
+   const elLiquido = document.getElementById('rel-balanco-liquido');
+   const sinal = liquido > 0 ? '+' : '';
+   elLiquido.textContent = `${sinal}${formatarMoeda(liquido)}`;
+};
+
+const renderizarBarrasCategorias = (categorias) => {
+   const container = document.getElementById('rel-lista-categorias');
+   if (!categorias || categorias.length === 0) {
+      container.innerHTML = '<p class="texto-vazio">Nenhuma divergência consolidada até o momento.</p>';
+      return;
+   }
+
+   const totalOcorrencias = categorias.reduce((acc, cat) => acc + Number(cat.quantidade || 0), 0);
+   const filtroAtual = document.getElementById('filtro-tipo-relatorio')?.value || 'TODOS';
+
+   container.innerHTML = categorias.map(cat => {
+      const info = obterInfoCategoria(cat.tipo_resultado);
+      const percentual = totalOcorrencias > 0 ? Math.round((cat.quantidade / totalOcorrencias) * 100) : 0;
+      const valorExibicao = cat.tipo_resultado === 'DIFERENCA_DATA'
+         ? formatarMoeda(cat.total_esperado)
+         : formatarMoeda(cat.impacto_absoluto);
+      const classeAtiva = filtroAtual === cat.tipo_resultado ? 'ativa' : '';
+
+      return `
+         <div class="categoria-barra-item ${classeAtiva}" data-tipo="${cat.tipo_resultado}" title="Clique para filtrar por ${info.texto}">
+            <div class="categoria-barra-topo">
+               <span class="categoria-barra-nome">${info.texto}</span>
+               <span class="categoria-barra-meta">
+                  <strong>${cat.quantidade}</strong> (${percentual}%) · ${valorExibicao}
+               </span>
+            </div>
+            <div class="categoria-barra-trilho">
+               <div class="categoria-barra-preenchimento" style="width: ${percentual}%"></div>
+            </div>
+         </div>
+      `;
+   }).join('');
+
+   container.querySelectorAll('.categoria-barra-item').forEach(barra => {
+      barra.addEventListener('click', () => {
+         const filtroAtual = document.getElementById('filtro-tipo-relatorio')?.value || 'TODOS';
+         const novoFiltro = filtroAtual === barra.dataset.tipo ? 'TODOS' : barra.dataset.tipo;
+         aplicarFiltro(novoFiltro);
+      });
+   });
+};
+
+const renderizarTabelaItens = (lista) => {
+   const tbody = document.getElementById('tbody-relatorio-itens');
+   const contador = document.getElementById('rel-contador-itens');
+
+   if (contador) {
+      contador.textContent = `Exibindo ${lista.length} ${lista.length === 1 ? 'ocorrência divergente' : 'ocorrências divergentes'}`;
+   }
+
+   if (!lista || lista.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="texto-vazio">Nenhuma ocorrência encontrada para o filtro selecionado.</td></tr>';
+      return;
+   }
+
+   tbody.innerHTML = lista.map(item => {
+      const info = obterInfoCategoria(item.tipo_resultado);
+
+      const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
+      const idSecundario = item.id_pedido
+         ? (item.codigo_transacao_banco || 'Sem transação')
+         : 'Sem pedido';
+
+      const sinal = item.valor_diferenca > 0 ? '+' : '';
+
+      return `
+         <tr>
+            <td>
+               <div class="celula-ids">
+                  <span class="id-principal">${idPrincipal}</span>
+                  <span class="id-secundario">${idSecundario}</span>
+               </div>
+            </td>
+            <td class="col-data">${formatarDataBR(item.data_venda)}</td>
+            <td class="col-data">${formatarDataBR(item.data_compensacao)}</td>
+            <td>
+               <span class="badge-status ${info.classe}">${info.texto}</span>
+            </td>
+            <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
+            <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
+            <td class="col-numero valor-destaque">${sinal}${formatarMoeda(item.valor_diferenca)}</td>
+         </tr>
+      `;
+   }).join('');
+};
+
+const obterItensFiltrados = () => {
+   const filtro = document.getElementById('filtro-tipo-relatorio')?.value || 'TODOS';
+   if (filtro === 'TODOS') return itensCache;
+   return itensCache.filter(item => item.tipo_resultado === filtro);
+};
+
+const escaparCampoCSV = (valor) => {
+   const str = String(valor ?? '');
+   if (/[;"\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+   }
+   return str;
+};
+
+export const exportarDivergenciasCSV = () => {
+   const lista = obterItensFiltrados();
+   if (!lista.length) {
+      alert('Não há divergências exibidas para exportar.');
+      return;
+   }
+
+   const cabecalho = [
+      'ID_Cruzamento',
+      'ID_Pedido_Sistema',
+      'Data_Venda',
+      'Codigo_Transacao_Banco',
+      'Data_Compensacao',
+      'Tipo_Divergencia',
+      'Valor_Esperado',
+      'Valor_Recebido',
+      'Valor_Diferenca'
+   ];
+
+   const linhas = lista.map(item => [
+      item.id,
+      item.id_pedido || '',
+      item.data_venda ? String(item.data_venda).split('T')[0] : '',
+      item.codigo_transacao_banco || '',
+      item.data_compensacao ? String(item.data_compensacao).split('T')[0] : '',
+      item.tipo_resultado,
+      Number(item.valor_esperado || 0).toFixed(2).replace('.', ','),
+      Number(item.valor_recebido || 0).toFixed(2).replace('.', ','),
+      Number(item.valor_diferenca || 0).toFixed(2).replace('.', ',')
+   ].map(escaparCampoCSV));
+
+   const conteudoCSV = '\uFEFF' + [
+      cabecalho.join(';'),
+      ...linhas.map(linha => linha.join(';'))
+   ].join('\n');
+
+   const blob = new Blob([conteudoCSV], { type: 'text/csv;charset=utf-8;' });
+   const url = URL.createObjectURL(blob);
+   const link = document.createElement('a');
+   const dataHoje = new Date().toISOString().split('T')[0];
+
+   link.href = url;
+   link.setAttribute('download', `recon-divergencias-${dataHoje}.csv`);
+   document.body.appendChild(link);
+   link.click();
+   document.body.removeChild(link);
+   URL.revokeObjectURL(url);
+};
+
+export async function carregarRelatorios() {
+   const btnAtualizar = document.getElementById('btn-atualizar-relatorio');
+   if (btnAtualizar) btnAtualizar.disabled = true;
+
+   try {
+      const resposta = await fetch('http://localhost:3000/api/relatorios');
+      if (!resposta.ok) throw new Error('Falha ao buscar relatório gerencial');
+
+      const dados = await resposta.json();
+      itensCache = dados.itens || [];
+
+      renderizarBalancoRelatorio(dados.resumo_gerencial);
+      renderizarBarrasCategorias(dados.categorias);
+      renderizarTabelaItens(obterItensFiltrados());
+   } catch (erro) {
+      console.error('Erro ao carregar Relatórios:', erro);
+   } finally {
+      if (btnAtualizar) btnAtualizar.disabled = false;
+   }
+}
+
+export function inicializarEventosRelatorios() {
+   const dropdown = document.getElementById('dropdown-filtro-relatorio');
+   const btnTrigger = document.getElementById('btn-dropdown-relatorio');
+   const menu = document.getElementById('menu-dropdown-relatorio');
+   const itensMenu = document.querySelectorAll('#menu-dropdown-relatorio .dropdown-item');
+
+   const btnAtualizar = document.getElementById('btn-atualizar-relatorio');
+   const btnExportar = document.getElementById('btn-exportar-csv');
+
+   if (btnTrigger && menu && dropdown) {
+      btnTrigger.addEventListener('click', e => {
+         e.stopPropagation();
+         const estaAberto = !menu.classList.contains('oculto');
+         menu.classList.toggle('oculto', estaAberto);
+         dropdown.classList.toggle('aberto', !estaAberto);
+         btnTrigger.setAttribute('aria-expanded', String(!estaAberto));
+      });
+
+      itensMenu.forEach(item => {
+         item.addEventListener('click', () => {
+            menu.classList.add('oculto');
+            dropdown.classList.remove('aberto');
+            btnTrigger.setAttribute('aria-expanded', 'false');
+
+            aplicarFiltro(item.dataset.value);
+         });
+      });
+
+      document.addEventListener('click', e => {
+         if (!dropdown.contains(e.target)) {
+            menu.classList.add('oculto');
+            dropdown.classList.remove('aberto');
+            btnTrigger.setAttribute('aria-expanded', 'false');
+         }
+      });
+   }
+
+   if (btnAtualizar) btnAtualizar.addEventListener('click', carregarRelatorios);
+   if (btnExportar) btnExportar.addEventListener('click', exportarDivergenciasCSV);
+}

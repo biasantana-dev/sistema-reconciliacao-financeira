@@ -4,10 +4,10 @@ let chartStatus = null;
 const formatarMoeda = valor => Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const mapaBadges = {
-   DIFERENCA_VALOR: { texto: 'Divergência de Valor', classe: 'alerta' },
-   DIFERENCA_DATA: { texto: 'Divergência de Data', classe: 'aviso' },
+   DIFERENCA_VALOR: { texto: 'Divergência de Valor', classe: 'aviso' },
+   DIFERENCA_DATA: { texto: 'Divergência de Data', classe: 'prazo' },
    NAO_ENCONTRADO_NO_BANCO: { texto: 'Ausente no Banco', classe: 'alerta' },
-   NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'aviso' }
+   NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'indigo' }
 };
 
 // exportar dashboard pra o arquivo app.js
@@ -50,7 +50,7 @@ function renderizarGraficosEvolucao(serie) {
             {
                label: 'Vendas (Sistema)',
                data: serie.map(item => item.vendas),
-               backgroundColor: '#6b75db',
+               backgroundColor: '#6B75DB',
                borderRadius: 6,
                barPercentage: 0.65
             },
@@ -58,7 +58,7 @@ function renderizarGraficosEvolucao(serie) {
             {
                label: 'Extrato (Banco)',
                data: serie.map(item => item.extrato),
-               backgroundColor: '#67C38A',
+               backgroundColor: '#6AB88A',
                borderRadius: 6,
                barPercentage: 0.65
             }
@@ -99,8 +99,9 @@ function renderizarGraficoStatus(dist) {
                dist.NAO_ENCONTRADO_NO_BANCO,
                dist.NAO_ENCONTRADO_NO_SISTEMA
             ],
-            backgroundColor: ['#67C38A', '#FBBF24', '#F87171', '#6B75DB', '#94A3B8'],
-            borderWidth: 0
+            backgroundColor: ['#6AB88A', '#7CAEC9', '#D9B472', '#D88C90', '#7E87DC'],
+            borderColor: '#1F2432',
+            borderWidth: 2
          }]
       },
 
@@ -130,20 +131,25 @@ function renderizarTabelaDivergencias(lista) {
 
    lista.forEach(item => {
       const info = mapaBadges[item.tipo_resultado] || { texto: item.tipo_resultado, classe: 'aviso' };
+      const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
+      const idSecundario = item.id_pedido
+         ? (item.codigo_transacao_banco || 'Sem transação')
+         : 'Sem pedido';
+
       const tr = document.createElement('tr');
       tr.innerHTML = `
-         <td>
-            <div class="celula-ids">
-               <span class="id-principal">${item.id_pedido || 'Sem pedido'}</span>
-               <span class="id-secundario">${item.codigo_transacao_banco || 'Sem transação'}</span>
-            </div>
-         </td>
-         <td><span class="badge-status ${info.classe}"><span class="status-dot"></span>${info.texto}</span></td>
-         <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
-         <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
-         <td class="col-numero valor-destaque">${formatarMoeda(item.valor_diferenca)}</td>
-      `;
+      <td>
+         <div class="celula-ids">
+            <span class="id-principal">${idPrincipal}</span>
+            <span class="id-secundario">${idSecundario}</span>
+         </div>
+      </td>
+      <td><span class="badge-status ${info.classe}">${info.texto}</span></td>
+      <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
+      <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
+      <td class="col-numero valor-destaque">${formatarMoeda(item.valor_diferenca)}</td>
+   `;
 
-      tbody.appendChild(tr)
+      tbody.appendChild(tr);
    });
 }
