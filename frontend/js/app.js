@@ -282,10 +282,10 @@ document.addEventListener('DOMContentLoaded', () => {
    // traduzir o enum pra um texto e classe de cor
    const mapaStatusUI = {
       MATCH_PERFEITO: { texto: 'Match Perfeito', classe: 'match' },
-      DIFERENCA_VALOR: { texto: 'Divergência de Valor', classe: 'alerta' },
-      DIFERENCA_DATA: { texto: 'Divergência de Data', classe: 'aviso' },
+      DIFERENCA_VALOR: { texto: 'Divergência de Valor', classe: 'aviso' },
+      DIFERENCA_DATA: { texto: 'Divergência de Data', classe: 'prazo' },
       NAO_ENCONTRADO_NO_BANCO: { texto: 'Ausente no Banco', classe: 'alerta' },
-      NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'aviso' }
+      NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'indigo' }
    };
 
    //função pra renderizar na tela o resultado do cruzamento
@@ -329,7 +329,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const subTotal = document.querySelector('#kpi-total-sub');
       const subDiv = document.querySelector('#kpi-div-sub');
       const subTaxa = document.querySelector('#kpi-taxa-sub');
-      const iconDiv = document.querySelector('#icon-kpi-divergencias');
       const contadorEl = document.querySelector('#contador-registros');
 
       if (subTotal) subTotal.textContent = `${acertos} de ${totalItens} transações validadas`;
@@ -339,12 +338,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (qtdDivergencias > 0) {
          kpiDivergencias.classList.add('alerta');
          kpiDivergencias.classList.remove('sucesso');
-         if (iconDiv) iconDiv.className = 'kpi-icon vermelho';
          if (subDiv) subDiv.textContent = 'Requer revisão manual';
       } else {
          kpiDivergencias.classList.remove('alerta');
          kpiDivergencias.classList.add('sucesso');
-         if (iconDiv) iconDiv.className = 'kpi-icon verde';
          if (subDiv) subDiv.textContent = 'Nenhuma inconsistência detectada';
       }
 
@@ -368,17 +365,21 @@ document.addEventListener('DOMContentLoaded', () => {
          const statusInfo = mapaStatusUI[item.tipo_resultado] || { texto: item.tipo_resultado, classe: 'aviso' };
 
          // pra destacar o campo que divergiu entre sistema e banco
-         const classeDataExtrato = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-aviso' : '';
-         const classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'celula-alerta' : '';
+         const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
+         const idSecundario = item.id_pedido ? (item.codigo_transacao_banco || 'Sem transação') : 'Sem pedido';
+
+         // pra destacar o campo que divergiu entre sistema e banco
+         const classeDataExtrato = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-prazp' : '';
+         const classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'celula-aviso' : '';
 
          // injetar os dados na tabela
          tr.innerHTML = `
               <td>
                   <div class="celula-ids">
-                     <span class="id-principal">${item.id_pedido || 'Sem pedido'}</span>
-                     <span class="id-secundario">${item.codigo_transacao_banco || 'Sem transação'}</span>
+                     <span class="id-principal">${idPrincipal}</span>
+                     <span class="id-secundario">${idSecundario}</span>
                   </div>
-               </td>
+                </td>
                <td class="col-data">${dataVendaFormatada}</td>
                <td class="col-data ${classeDataExtrato}">${dataExtratoFormatada}</td>
                <td class="col-numero">${valorEsperadoFormatado}</td>

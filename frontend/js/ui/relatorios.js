@@ -2,34 +2,32 @@ let itensCache = [];
 
 const formatarMoeda = (valor) => {
    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-const formatarDataBR = (dataISO) => {
-   if (!dataISO) return '-';
-   const parteData = dataISO.split('T')[0];
-   const [ano, mes, dia] = parteData.split('-');
-   if (!ano || !mes || !dia) return '-';
-   return `${dia}/${mes}/${ano}`;
-}
-
-// obtem os tipos dos badges
-const obterInfoBadges = (tipo) => {
-   const mapa = {
-      NAO_ENCONTRADO_NO_BANCO: { texto: 'Ausente no Banco', classe: 'alerta' },
-      NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'indigo' },
-      DIFERENCA_VALOR: { texto: 'Diferença de Valor', classe: 'alerta' },
-      DIFERENCA_DATA: { texto: 'Diferença de Data', classe: 'aviso' },
-   };
-
-   return mapa[tipo] || { texto: tipo, classe: 'aviso' };
 };
 
-// aplica o filtro na tabela
+const formatarDataBR = (dataISO) => {
+   if (!dataISO) return '—';
+   const parteData = String(dataISO).split('T')[0];
+   const [ano, mes, dia] = parteData.split('-');
+   if (!ano || !mes || !dia) return '—';
+   return `${dia}/${mes}/${ano}`;
+};
+
+const obterInfoCategoria = (tipo) => {
+   const mapa = {
+      NAO_ENCONTRADO_NO_BANCO: { texto: 'Ausente no Banco', classe: 'alerta' },
+      DIFERENCA_VALOR: { texto: 'Diferença de Valor', classe: 'aviso' },
+      NAO_ENCONTRADO_NO_SISTEMA: { texto: 'Ausente no Sistema', classe: 'indigo' },
+      DIFERENCA_DATA: { texto: 'Diferença de Data', classe: 'prazo' }
+   };
+
+   return mapa[tipo] || { texto: tipo, classe: 'prazo' };
+};
+
 const aplicarFiltro = (valorFiltro) => {
    const inputHidden = document.getElementById('filtro-tipo-relatorio');
    const textoSelecionado = document.getElementById('texto-dropdown-relatorio');
    const itensMenu = document.querySelectorAll('#menu-dropdown-relatorio .dropdown-item');
-   const barrasCategoria = document.querySelectorAll('#relatorio-categorias');
+   const barrasCategoria = document.querySelectorAll('.categoria-barra-item');
 
    if (inputHidden) inputHidden.value = valorFiltro;
 
@@ -49,7 +47,6 @@ const aplicarFiltro = (valorFiltro) => {
    renderizarTabelaItens(obterItensFiltrados());
 };
 
-// renderiza o balanco 
 const renderizarBalancoRelatorio = (resumo = {}) => {
    const perdas = Number(resumo.perdas_a_apurar || 0);
    const sobras = Number(resumo.sobras_nao_identificadas || 0);
@@ -65,7 +62,6 @@ const renderizarBalancoRelatorio = (resumo = {}) => {
    elLiquido.textContent = `${sinal}${formatarMoeda(liquido)}`;
 };
 
-// renderiza as barras de categorias
 const renderizarBarrasCategorias = (categorias) => {
    const container = document.getElementById('rel-lista-categorias');
    if (!categorias || categorias.length === 0) {
@@ -93,7 +89,7 @@ const renderizarBarrasCategorias = (categorias) => {
                </span>
             </div>
             <div class="categoria-barra-trilho">
-               <div class="categoria-barra-preenchimento ${info.classe}" style="width: ${percentual}%"></div>
+               <div class="categoria-barra-preenchimento" style="width: ${percentual}%"></div>
             </div>
          </div>
       `;
@@ -108,7 +104,6 @@ const renderizarBarrasCategorias = (categorias) => {
    });
 };
 
-// renderiza a tabela de itens divergentes
 const renderizarTabelaItens = (lista) => {
    const tbody = document.getElementById('tbody-relatorio-itens');
    const contador = document.getElementById('rel-contador-itens');
@@ -118,24 +113,19 @@ const renderizarTabelaItens = (lista) => {
    }
 
    if (!lista || lista.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="texto-vazio">Nenhuma ocorrência encontrada para o filtro selecionado.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="texto-vazio">Nenhuma ocorrência encontrada para o filtro selecionado.</td></tr>';
       return;
    }
 
    tbody.innerHTML = lista.map(item => {
       const info = obterInfoCategoria(item.tipo_resultado);
 
-      // codigo bancario quando não existe pedido no sistema
       const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
       const idSecundario = item.id_pedido
          ? (item.codigo_transacao_banco || 'Sem transação')
          : 'Sem pedido';
 
-      const datas = `${formatarDataBR(item.data_venda)}  |  ${formatarDataBR(item.data_compensacao)}`;
-
-      let classeDiferenca = 'celula-aviso';
-      if (item.valor_diferenca > 0) classeDiferenca = 'celula-alerta';
-      else if (item.valor_diferenca < 0) classeDiferenca = 'celula-indigo';
+      const sinal = item.valor_diferenca > 0 ? '+' : '';
 
       return `
          <tr>
@@ -145,26 +135,25 @@ const renderizarTabelaItens = (lista) => {
                   <span class="id-secundario">${idSecundario}</span>
                </div>
             </td>
-            <td class="col-data">${datas}</td>
+            <td class="col-data">${formatarDataBR(item.data_venda)}</td>
+            <td class="col-data">${formatarDataBR(item.data_compensacao)}</td>
             <td>
                <span class="badge-status ${info.classe}">${info.texto}</span>
             </td>
             <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
             <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
-            <td class="col-numero ${classeDiferenca}">${formatarMoeda(item.valor_diferenca)}</td>
+            <td class="col-numero valor-destaque">${sinal}${formatarMoeda(item.valor_diferenca)}</td>
          </tr>
       `;
    }).join('');
 };
 
-// filtra os itens de acordo com o filtro selecionado
 const obterItensFiltrados = () => {
    const filtro = document.getElementById('filtro-tipo-relatorio')?.value || 'TODOS';
    if (filtro === 'TODOS') return itensCache;
    return itensCache.filter(item => item.tipo_resultado === filtro);
 };
 
-// campos pra o formato CSV
 const escaparCampoCSV = (valor) => {
    const str = String(valor ?? '');
    if (/[;"\n\r]/.test(str)) {
@@ -173,7 +162,6 @@ const escaparCampoCSV = (valor) => {
    return str;
 };
 
-// exporta as divergencias pra CSV
 export const exportarDivergenciasCSV = () => {
    const lista = obterItensFiltrados();
    if (!lista.length) {
@@ -223,7 +211,6 @@ export const exportarDivergenciasCSV = () => {
    URL.revokeObjectURL(url);
 };
 
-// carrega os relatorios do backend
 export async function carregarRelatorios() {
    const btnAtualizar = document.getElementById('btn-atualizar-relatorio');
    if (btnAtualizar) btnAtualizar.disabled = true;
@@ -245,8 +232,6 @@ export async function carregarRelatorios() {
    }
 }
 
-
-// inicializa os eventos do relatorio
 export function inicializarEventosRelatorios() {
    const dropdown = document.getElementById('dropdown-filtro-relatorio');
    const btnTrigger = document.getElementById('btn-dropdown-relatorio');

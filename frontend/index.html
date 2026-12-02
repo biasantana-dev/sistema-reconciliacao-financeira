@@ -389,8 +389,8 @@
          <section id="view-relatorios" class="view-section oculto">
             <header class="dashboard-header">
                <div>
-                  <h1>Relatórios Genrenciais</h1>
-                  <p>Fechamento de perdas. sobras não identficadas e exportação para auditoria.</p>
+                  <h1>Relatórios Gerenciais</h1>
+                  <p>Fechamento de perdas, sobras não identificadas e exportação para auditoria.</p>
                </div>
 
                <div class="relatorio-acoes-topo">
@@ -418,10 +418,10 @@
                </div>
             </header>
 
-            <!-- demonstrativo  + barras por categorias -->
+            <!-- demonstrativo + barras por categorias -->
             <div class="relatorio-resumo-grid">
 
-               <!-- esquerda: balanço financeiro das divergencias -->
+               <!-- esquerda: balanço financeiro das divergências -->
                <article class="dash-card balanco-card">
                   <div class="chart-header">
                      <div>
@@ -431,40 +431,38 @@
                   </div>
 
                   <div class="balanco-lista">
-                     <div class="balanco-item borda-alerta">
+                     <div class="balanco-item">
                         <div class="balanco-info">
-                           <span class="balanco-titulo">Perdas A Apurar (A Receber)</span>
+                           <span class="balanco-titulo">Perdas a Apurar (a Receber)</span>
                            <span class="balanco-desc">Vendas ausentes no banco e diferenças de repasse</span>
                         </div>
-
-                        <strong class="balanco-valor cor-indigo" id="rel-balanco-sobras">R$ 0,00</strong>
+                        <strong class="balanco-valor" id="rel-balanco-perdas">R$ 0,00</strong>
                      </div>
 
-                     <div class="balanco-item borda-indigo">
+                     <div class="balanco-item">
                         <div class="balanco-info">
                            <span class="balanco-titulo">Sobras Não Identificadas</span>
                            <span class="balanco-desc">Créditos bancários sem pedido correspondente no sistema</span>
                         </div>
-                        <strong class="balanco-valor cor-indigo" id="rel-balanco-sobras">R$ 0,00</strong>
+                        <strong class="balanco-valor" id="rel-balanco-sobras">R$ 0,00</strong>
                      </div>
 
-                     <div class="balanco-item borda-aviso">
+                     <div class="balanco-item">
                         <div class="balanco-info">
                            <span class="balanco-titulo">Pendências de Compensação</span>
-                           <span class="balanco-desc">Valores Conciliados com liquidação em data divergente</span>
+                           <span class="balanco-desc">Valores conciliados com liquidação em data divergente</span>
                         </div>
-
-                        <strong class="balanco-valor cor-aviso" id="rel-balanco-prazo">R$ 0,00</strong>
+                        <strong class="balanco-valor" id="rel-balanco-prazo">R$ 0,00</strong>
                      </div>
+                  </div>
 
-                     <div class="balanco-rodape">
-                        <span>Difenrença Líquida (Perdas - Sobras)</span>
-                        <strong id="rel-balanco-liquido">R$ 0,00</strong>
-                     </div>
+                  <div class="balanco-rodape">
+                     <span>Diferença Líquida (Perdas − Sobras)</span>
+                     <strong id="rel-balanco-liquido">R$ 0,00</strong>
                   </div>
                </article>
 
-               <!-- direita: distribuiçao interativa por regra de negocio -->
+               <!-- direita: distribuição interativa por regra de negócio -->
                <article class="dash-card categorias-card">
                   <div class="chart-header">
                      <div>
@@ -474,7 +472,7 @@
                   </div>
 
                   <div class="categorias-lista" id="rel-lista-categorias">
-                     <p class="texto-vazio">Carregando distribuiçao...</p>
+                     <p class="texto-vazio">Carregando distribuição...</p>
                   </div>
                </article>
             </div>
@@ -527,11 +525,12 @@
                </div>
 
                <div class="tabela-wrapper tabela-scroll-relatorio">
-                  <table class="tabela-resultados">
+                  <table class="tabela-resultados tabela-relatorio-itens">
                      <thead>
                         <tr>
                            <th>IDENTIFICAÇÃO</th>
-                           <th>VENDA / BANCO</th>
+                           <th>DATA VENDA</th>
+                           <th>DATA BANCO</th>
                            <th>OCORRÊNCIA</th>
                            <th class="col-numero">ESPERADO</th>
                            <th class="col-numero">RECEBIDO</th>
@@ -541,13 +540,15 @@
 
                      <tbody id="tbody-relatorio-itens">
                         <tr>
-                           <td class="texto-vazio" colspan="6">Nenhuma divergência encontrada.</td>
+                           <td class="texto-vazio" colspan="7">Nenhuma divergência encontrada.</td>
                         </tr>
                      </tbody>
                   </table>
                </div>
             </article>
          </section>
+
+         <section id="view-historico" class="view-section oculto"></section>
       </main>
    </div>
 
