@@ -129,6 +129,7 @@ function renderizarTabelaDivergencias(lista) {
       return;
    }
 
+   
    lista.forEach(item => {
       const info = mapaBadges[item.tipo_resultado] || { texto: item.tipo_resultado, classe: 'aviso' };
       const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
@@ -136,6 +137,7 @@ function renderizarTabelaDivergencias(lista) {
          ? (item.codigo_transacao_banco || 'Sem transação')
          : 'Sem pedido';
 
+      const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
       const tr = document.createElement('tr');
       tr.innerHTML = `
       <td>
@@ -147,7 +149,7 @@ function renderizarTabelaDivergencias(lista) {
       <td><span class="badge-status ${info.classe}">${info.texto}</span></td>
       <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
       <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
-      <td class="col-numero valor-destaque">${formatarMoeda(item.valor_diferenca)}</td>
+      <td class="col-numero valor-destaque">${formatarMoeda(diferencaAbsoluta)}</td>
    `;
 
       tbody.appendChild(tr);

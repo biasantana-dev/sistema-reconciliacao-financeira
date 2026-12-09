@@ -12,6 +12,11 @@ const formatarDataBR = (dataISO) => {
    return `${dia}/${mes}/${ano}`;
 };
 
+const renderizarDataCelula = (dataISO) => {
+   const formatada = formatarDataBR(dataISO);
+   return formatada === '—' ? '<span class="data-vazia">—</span>' : formatada;
+};
+
 const obterInfoCategoria = (tipo) => {
    const mapa = {
       NAO_ENCONTRADO_NO_BANCO: { texto: 'Ausente no Banco', classe: 'alerta' },
@@ -125,7 +130,8 @@ const renderizarTabelaItens = (lista) => {
          ? (item.codigo_transacao_banco || 'Sem transação')
          : 'Sem pedido';
 
-      const sinal = item.valor_diferenca > 0 ? '+' : '';
+      const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
+      const classeDiferenca = diferencaAbsoluta > 0 ? 'col-numero valor-destaque' : 'col-numero';
 
       return `
          <tr>
@@ -135,14 +141,14 @@ const renderizarTabelaItens = (lista) => {
                   <span class="id-secundario">${idSecundario}</span>
                </div>
             </td>
-            <td class="col-data">${formatarDataBR(item.data_venda)}</td>
-            <td class="col-data">${formatarDataBR(item.data_compensacao)}</td>
+            <td class="col-data">${renderizarDataCelula(item.data_venda)}</td>
+            <td class="col-data">${renderizarDataCelula(item.data_compensacao)}</td>
             <td>
                <span class="badge-status ${info.classe}">${info.texto}</span>
             </td>
             <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
             <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
-            <td class="col-numero valor-destaque">${sinal}${formatarMoeda(item.valor_diferenca)}</td>
+            <td class="${classeDiferenca}">${formatarMoeda(diferencaAbsoluta)}</td>
          </tr>
       `;
    }).join('');
