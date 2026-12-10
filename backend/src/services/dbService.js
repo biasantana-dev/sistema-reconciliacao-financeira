@@ -212,4 +212,31 @@ const obterDadosRelatorio = async () => {
    };
 };
 
-module.exports = { inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio };
+// função pra listar o histórico completo de transações cruzadas 
+const obterHistoricoReconciliacoes = async () => {
+   const [rows] = await db.query(`
+      SELECT 
+         r.id,
+         v.id_pedido, 
+         DATE_FORMAT(v.data_venda, '%Y-%m-%d') AS data_venda,
+         e.codigo_transacao_banco,
+         DATE_FORMAT(e.data_compensacao, '%Y-%m-%d') AS data_compensacao,
+         r.tipo_resultado,
+         COALESCE(v.valor_esperado, 0) AS valor_esperado,
+         COALESCE(e.valor_recebido, 0) AS valor_recebido,
+         r.valor_diferenca
+      FROM resultado_reconciliacao r
+      LEFT JOIN vendas_sistema v ON r.id_venda = v.id
+      LEFT JOIN extrato_bancario e ON r.id_extrato = e.id
+      ORDER BY r.id DESC
+   `);
+
+   return rows.map(item => ({ 
+      ...item,
+      valor_esperado: Number(item.valor_esperado),
+      valor_recebido: Number(item.valor_recebido),
+      valor_diferenca: Number(item.valor_diferenca)
+   }));
+};
+
+module.exports = { inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio, obterHistoricoReconciliacoes };

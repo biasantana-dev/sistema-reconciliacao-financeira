@@ -6,7 +6,7 @@ const multer = require('multer');
 const csv = require('csv-parser');
 const {Readable} = require('stream'); // módulo nativo do node
 const db = require('./src/config/db');
-const {inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio } = require('./src/services/dbService');
+const {inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio, obterHistoricoReconciliacoes } = require('./src/services/dbService');
 const { executarReconciliacao } = require('./src/services/reconciliacaoService');
 
 // inicialização do app
@@ -133,6 +133,17 @@ app.get('/api/relatorios', async (req, res) => {
    } catch (erro) {
       console.error('Erro ao gerar relatório gerencial:', erro);
       res.status(500).json({ erro: 'Falha ao carregar relatório gerencial.'});
+   }
+});
+
+// rota get: histórico completo de reconciliacoes
+app.get('/api/historico', async (req, res) => {
+   try {
+      const historico = await obterHistoricoReconciliacoes();
+      res.status(200).json(historico);
+   } catch (erro) {
+      console.error('Erro ao buscar histórico de reconciliações:', erro);
+      res.status(500).json({ erro: 'Falha ao carregar histórico.'});
    }
 });
 

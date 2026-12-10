@@ -1,6 +1,7 @@
 // importando o arquivo de dashboard 
 import { carregarDashboard } from "./ui/dashboard.js";
 import { carregarRelatorios, inicializarEventosRelatorios } from './ui/relatorios.js';
+import { carregarHistorico, inicializarEventosHistorico } from './ui/historico.js';
 
 document.addEventListener('DOMContentLoaded', () => {
    // selecão dos elementos do DOM
@@ -271,12 +272,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
    }
 
-   // função pra formatar as datas 
+   /// função pra formatar as datas
    function formatarDataBR(data) {
-      if (!data) return '-';
+      if (!data) return '—';
       const d = new Date(data);
-      if (isNaN(d.getTime()) || d.getUTCFullYear() < 1970) return '-';
+      if (isNaN(d.getTime()) || d.getUTCFullYear() < 1970) return '—';
       return d.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+   }
+
+   function renderizarDataCelula(data) {
+      const formatada = formatarDataBR(data);
+      return formatada === '—' ? '<span class="data-vazia">—</span>' : formatada;
    }
 
    // traduzir o enum pra um texto e classe de cor
@@ -357,8 +363,8 @@ document.addEventListener('DOMContentLoaded', () => {
          const tr = document.createElement('tr');
          tr.dataset.status = item.tipo_resultado;
 
-         const dataVendaFormatada = formatarDataBR(item.data_venda);
-         const dataExtratoFormatada = formatarDataBR(item.data_compensacao);
+         const dataVendaHTML = renderizarDataCelula(item.data_venda);
+         const dataExtratoHTML = renderizarDataCelula(item.data_compensacao);
          const valorEsperadoFormatado = Number(item.valor_esperado || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
          const valorRecebidoFormatado = Number(item.valor_recebido || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -369,7 +375,7 @@ document.addEventListener('DOMContentLoaded', () => {
          const idSecundario = item.id_pedido ? (item.codigo_transacao_banco || 'Sem transação') : 'Sem pedido';
 
          // pra destacar o campo que divergiu entre sistema e banco
-         const classeDataExtrato = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-prazp' : '';
+         const classeDataExtrato = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-prazo' : '';
          const classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'celula-aviso' : '';
 
          // injetar os dados na tabela
@@ -379,15 +385,15 @@ document.addEventListener('DOMContentLoaded', () => {
                      <span class="id-principal">${idPrincipal}</span>
                      <span class="id-secundario">${idSecundario}</span>
                   </div>
-                </td>
-               <td class="col-data">${dataVendaFormatada}</td>
-               <td class="col-data ${classeDataExtrato}">${dataExtratoFormatada}</td>
+               </td>
+               <td class="col-data">${dataVendaHTML}</td>
+               <td class="col-data ${classeDataExtrato}">${dataExtratoHTML}</td>
                <td class="col-numero">${valorEsperadoFormatado}</td>
                <td class="col-numero valor-destaque ${classeValorRecebido}">${valorRecebidoFormatado}</td>
                <td class="col-status">
                   <span class="badge-status ${statusInfo.classe}">${statusInfo.texto}</span>
                </td>
-            `;
+         `;
 
          tabelaBody.appendChild(tr);
       });
@@ -445,6 +451,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
          if (viewAlvo === 'dashboard') await carregarDashboard();
          if (viewAlvo === 'relatorios') await carregarRelatorios();
+         if (viewAlvo === 'historico') await carregarHistorico();
       });
    });
 
@@ -452,4 +459,5 @@ document.addEventListener('DOMContentLoaded', () => {
    document.querySelector('#btn-atualizar-dashboard')?.addEventListener('click', carregarDashboard);
 
    inicializarEventosRelatorios();
+   inicializarEventosHistorico();
 });
