@@ -28,7 +28,6 @@
 
 /* padronizaçao de scrollbars */
 html {
-   scrollbar-gutter: stable;
    scrollbar-width: thin;
    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
@@ -189,7 +188,7 @@ body {
    flex-grow: 1;
    min-width: 0;
    min-height: 100vh;
-   padding: 32px 48px 40px;
+   padding: 32px 40px 32px 48px;
 }
 
 .main-conteudo h1 {
@@ -222,7 +221,7 @@ body {
 @keyframes surgirEtapa {
    from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(8px);
    }
 
    to {
@@ -234,7 +233,8 @@ body {
 /* dispara a animação sempre que a etapa ficar visivel */
 #formReconciliacao:not(.oculto),
 #etapa-processando:not(.oculto),
-#etapa-resultados:not(.oculto) {
+#etapa-resultados:not(.oculto),
+.view-section:not(.oculto) {
    animation: surgirEtapa 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -1061,7 +1061,7 @@ input[type="file"] {
 
 #etapa-resultados .tabela-resultados th:last-child,
 #etapa-resultados .tabela-resultados td:last-child {
-   text-align: right;
+   text-align: left;
 }
 
 /* cabeçalho fixo */
@@ -1167,42 +1167,30 @@ input[type="file"] {
 .badge-status {
    display: inline-flex;
    align-items: center;
-   padding: 3px 9px;
-   border-radius: 5px;
-   font-size: 0.78em;
-   font-weight: 500;
+   font-size: 0.84em;
+   font-weight: 600;
    line-height: 1.25;
    white-space: nowrap;
 }
 
 .badge-status.match {
-   background-color: rgba(126, 200, 155, 0.09);
    color: var(--cor-sucesso-texto);
-   border: 1px solid rgba(126, 200, 155, 0.2);
 }
 
 .badge-status.alerta {
-   background-color: rgba(229, 152, 155, 0.09);
    color: var(--cor-alerta-texto);
-   border: 1px solid rgba(229, 152, 155, 0.2);
 }
 
 .badge-status.aviso {
-   background-color: rgba(226, 192, 125, 0.09);
    color: var(--cor-aviso-texto);
-   border: 1px solid rgba(226, 192, 125, 0.2);
 }
 
 .badge-status.indigo {
-   background-color: rgba(155, 163, 240, 0.11);
    color: var(--cor-indigo-texto);
-   border: 1px solid rgba(155, 163, 240, 0.22);
 }
 
 .badge-status.prazo {
-   background-color: rgba(134, 187, 216, 0.09);
    color: var(--cor-prazo-texto);
-   border: 1px solid rgba(134, 187, 216, 0.2);
 }
 
 /* rodapé tabela */
@@ -1648,6 +1636,7 @@ input[type="file"] {
 
 .dropdown-trigger {
    width: 100%;
+   height: 36px;
    display: flex;
    align-items: center;
    justify-content: space-between;
@@ -1656,8 +1645,8 @@ input[type="file"] {
    color: var(--cor-texto);
    border: 1px solid var(--cor-border);
    border-radius: 9px;
-   padding: 8px 14px;
-   font-size: 0.92em;
+   padding: 0 14px;
+   font-size: 0.82rem;
    font-weight: 500;
    cursor: pointer;
    transition: border-color 0.2s ease, background-color 0.2s ease;
@@ -1698,7 +1687,8 @@ input[type="file"] {
 .dropdown-item {
    padding: 8px 12px;
    border-radius: 7px;
-   font-size: 0.9em;
+   font-size: 0.82rem;
+   font-weight: 400;
    color: var(--cor-texto-secundaria);
    cursor: pointer;
    transition: background-color 0.15s ease, color 0.15s ease;
@@ -1749,7 +1739,8 @@ input[type="file"] {
    overflow-x: hidden;
 }
 
-.texto-vazio {
+.texto-vazio,
+.tabela-resultados td.texto-vazio {
    text-align: center;
    color: var(--cor-texto-secundaria);
    padding: 24px !important;
@@ -1831,12 +1822,13 @@ input[type="file"] {
 }
 
 .input-data-historico {
+   height: 36px;
    background-color: #181D2A;
    color: var(--cor-texto);
    border: 1px solid var(--cor-border);
-   padding: 7px 12px;
+   padding: 0px 12px;
    border-radius: 9px;
-   font-size: 0.92em;
+   font-size: 0.82rem;
    color-scheme: dark;
    outline: none;
    transition: border-color 0.2s ease, background-color 0.2s ease;

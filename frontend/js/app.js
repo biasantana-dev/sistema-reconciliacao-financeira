@@ -467,10 +467,14 @@ document.addEventListener('DOMContentLoaded', () => {
    document.querySelectorAll('.nav-sidebar a[data-view]').forEach(link => {
       link.addEventListener('click', async e => {
          e.preventDefault();
+         if(link.classList.contains('active')) return;
          const viewAlvo = link.dataset.view;
 
          document.querySelectorAll('.nav-sidebar a').forEach(a => a.classList.remove('active'));
          link.classList.add('active');
+
+         // rolar a tela pro topo da página
+         window.scrollTo({ top: 0, behavior: 'instant' });
 
          document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('oculto'));
          document.querySelector(`#view-${viewAlvo}`).classList.remove('oculto');

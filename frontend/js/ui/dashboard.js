@@ -51,16 +51,16 @@ function renderizarGraficosEvolucao(serie) {
                label: 'Vendas (Sistema)',
                data: serie.map(item => item.vendas),
                backgroundColor: '#6B75DB',
+               hoverBackgroundColor: '#858EE8',
                borderRadius: 6,
-               barPercentage: 0.65
             },
 
             {
                label: 'Extrato (Banco)',
                data: serie.map(item => item.extrato),
                backgroundColor: '#6AB88A',
+               hoverBackgroundColor: '#7ED49E',
                borderRadius: 6,
-               barPercentage: 0.65
             }
          ]
       },
