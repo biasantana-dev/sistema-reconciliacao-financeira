@@ -13,12 +13,30 @@ const { executarReconciliacao } = require('./src/services/reconciliacaoService')
 const app = express();
 const PORT = process.env.PORT || 3000; // porta onde o servidor vai rodar localmente
 
-// middleware (os seguranças e tradutores da api)
-app.use(cors()); // permite que o frontend converse com a API sem ser bloqueada
-app.use(express.json()); // ensina a API a ler e responder objs no formato JSON 
+// middleware (seguranças e tradutores da api)
+const origensPermitidas = (process.env.FRONTEND_URL || 'http://127.0.0.1:5500,http://localhost:5500') // 
+   .split(',') //  
+   .map(url => url.trim())
+   .filter(Boolean);
 
-// configurando o multer pra guardar os arquivos na mémoria ram 
-const upload = multer({ storage: multer.memoryStorage() });
+
+app.use(cors({
+   origin: function (origin, callback) {
+
+      //permite chamadas sem Origin (Azure, curl, Postman) ou origens autorizadas
+      if (!origin || origensPermitidas.includes(origin)) {
+         return callback(null, true); 
+      }
+
+      return callback(new Error(`Origem não permitida pelo CORS: ${origin}`));
+   }
+}));
+
+// configuração do multer pra guardar os arquivos na memoria ram
+const upload = multer({
+   storage: multer.memoryStorage(), // armazena os arquivos na memoria
+   limits: { fileSize: 5 * 1024 * 1024 }, // limite de 5MB por arquivo
+});
 
 // função pra transformar o buffer da memória em array de objs JS
 const lerCSV = (buffer) => {

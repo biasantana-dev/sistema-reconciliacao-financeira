@@ -2,16 +2,20 @@
   "name": "sistema-reconciliacao-financeira",
   "version": "1.0.0",
   "description": "Sistema full-stack para conciliação de dados financeiros, cruzando arquivos CSV com regras de negócio assíncronas. Feito com Node.js, MySQL e Vanilla JS",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/biasantana-dev/sistema-reconciliacao-financeira.git"
   },
   "keywords": [],
-  "author": "",
+  "author": "Beatriz Santana",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
