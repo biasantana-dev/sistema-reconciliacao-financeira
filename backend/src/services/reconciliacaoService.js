@@ -80,6 +80,7 @@ const executarReconciliacao = async () => {
             }
 
             resultados.push({
+               id_lote: venda.id_lote,
                id_venda: venda.id,
                id_extrato: extratoEncontrado.id,
                tipo_resultado: tipoResultado,
@@ -95,6 +96,7 @@ const executarReconciliacao = async () => {
          } else {
             // não achou nem valor e nem a data - undefined
             resultados.push({
+               id_lote: venda.id_lote,
                id_venda: venda.id,
                id_extrato: null,
                tipo_resultado: 'NAO_ENCONTRADO_NO_BANCO',
@@ -115,6 +117,7 @@ const executarReconciliacao = async () => {
             const valorRecebido = Number(itemBanco.valor_recebido || 0);
 
             resultados.push({
+               id_lote: itemBanco.id_lote,
                id_venda: null,
                id_extrato: itemBanco.id,
                tipo_resultado: 'NAO_ENCONTRADO_NO_SISTEMA',

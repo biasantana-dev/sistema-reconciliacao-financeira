@@ -20,7 +20,11 @@ document.addEventListener('DOMContentLoaded', () => {
    const kpiTaxa = document.querySelector('#kpi-taxa');
    const kpiDivergencias = document.querySelector('#kpi-divergencias');
    const tabelaBody = document.querySelector('#tabela-resultado-body');
+   const btnAtualizarDashboard = document.querySelector('#btn-atualizar-dashboard');
+   const btnAtualizarRelatorio = document.querySelector('#btn-atualizar-relatorio');
+   const btnAtualizarHistorico = document.querySelector('#btn-atualizar-historico');
 
+   // objeto pra armazenar o estado dos arquivos selecionados
    const estadoArquivos = { vendas: null, extrato: null };
 
    // função auxiliar de formatação de tamanho
@@ -399,6 +403,28 @@ document.addEventListener('DOMContentLoaded', () => {
       });
    }
 
+   async function atualizarComFeedback(botao, funcaoCarregar, seletorAlvo) {
+      if (!botao) return;
+
+      // adiciona a classe de carregamento e desabilita o botão
+      botao.classList.add('atualizando');
+      botao.disabled = true;
+
+      try {
+         const tempoMinimo = new Promise(resolve => setTimeout(resolve, 400)); 
+         await Promise.all([funcaoCarregar(), tempoMinimo]);
+
+      } finally {
+         botao.classList.remove('atualizando');
+         botao.disabled = false;
+      }
+   }
+
+   // ouvintes de evento nos botoes de atualizar
+   btnAtualizarDashboard?.addEventListener('click', () => atualizarComFeedback(btnAtualizarDashboard, carregarDashboard));
+   btnAtualizarRelatorio?.addEventListener('click', () => atualizarComFeedback(btnAtualizarRelatorio, carregarRelatorios));
+   btnAtualizarHistorico?.addEventListener('click', () => atualizarComFeedback(btnAtualizarHistorico, carregarHistorico));
+
    // ouvinte dos botoes de filtro 
    document.querySelectorAll('.filtro-pill').forEach(botao => {
       botao.addEventListener('click', () => {
@@ -454,9 +480,6 @@ document.addEventListener('DOMContentLoaded', () => {
          if (viewAlvo === 'historico') await carregarHistorico();
       });
    });
-
-   // botao e atualizar o dashboard
-   document.querySelector('#btn-atualizar-dashboard')?.addEventListener('click', carregarDashboard);
 
    inicializarEventosRelatorios();
    inicializarEventosHistorico();

@@ -4,9 +4,9 @@ const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
 const csv = require('csv-parser');
-const {Readable} = require('stream'); // módulo nativo do node
+const { Readable } = require('stream'); // módulo nativo do node
 const db = require('./src/config/db');
-const {inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio, obterHistoricoReconciliacoes } = require('./src/services/dbService');
+const { inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio, obterHistoricoReconciliacoes, criarLote, excluirLote, listarLotes } = require('./src/services/dbService');
 const { executarReconciliacao } = require('./src/services/reconciliacaoService');
 
 // inicialização do app
@@ -27,12 +27,12 @@ const lerCSV = (buffer) => {
       const stream = Readable.from(buffer); // transforma a memória num fluxo de dados
 
       stream.pipe(csv()) // passa os dados pelo tradutor CSV 
-      .on('data', (linha) => {
-         const temDados = Object.values(linha).some(valor => valor && valor.trim() !== '');
-         if (temDados) resultados.push(linha);
-      }) // a cada linha lida, guarda no array
-      .on('end', () => resolve(resultados)) // quando terminar, devolve o array
-      .on('error', (erro) => reject(erro)); // se der erro avisa
+         .on('data', (linha) => {
+            const temDados = Object.values(linha).some(valor => valor && valor.trim() !== '');
+            if (temDados) resultados.push(linha);
+         }) // a cada linha lida, guarda no array
+         .on('end', () => resolve(resultados)) // quando terminar, devolve o array
+         .on('error', (erro) => reject(erro)); // se der erro avisa
    });
 }
 
@@ -54,7 +54,7 @@ app.post('/api/reconciliacao', upload.fields([
    // validação de segurança: o usuário mandou os dois arquivos???
    if (!req.files || !req.files.vendas || !req.files.extrato) {
       return res.status(400).json({
-         erro: 'Por favor, envie os dois arquivos CSV: "vendas" e "extrato".' 
+         erro: 'Por favor, envie os dois arquivos CSV: "vendas" e "extrato".'
       });
    }
 
@@ -67,10 +67,17 @@ app.post('/api/reconciliacao', upload.fields([
       const arrayVendas = await lerCSV(vendasBuffer);
       const arrayExtrato = await lerCSV(extratoBuffer);
 
+      const idLote = await criarLote({
+         arquivoVendas: req.files.vendas[0].originalname,
+         arquivoExtrato: req.files.extrato[0].originalname,
+         totalVendas: arrayVendas.length,
+         totalExtrato: arrayExtrato.length
+      });
+
       // dispara as duas gravações ao mesmo tempo no mySQL
       await Promise.all([
-         inserirVendas(arrayVendas),
-         inserirExtrato(arrayExtrato)
+         inserirVendas(arrayVendas, idLote),
+         inserirExtrato(arrayExtrato, idLote)
       ]);
 
       // confirmando gravação
@@ -78,25 +85,26 @@ app.post('/api/reconciliacao', upload.fields([
          msg: 'Arquivos processados e salvos no banco de dados com sucesso!',
          totalVendas: arrayVendas.length,
          totalExtrato: arrayExtrato.length,
-      });   
+         idLote: idLote
+      });
+
    } catch (erro) {
       console.error(erro);
-      res.status(500).json({erro: 'Falha ao processar a leitura dos arquivos CSV.'})
+      res.status(500).json({ erro: 'Falha ao processar a leitura dos arquivos CSV.' })
    }
 });
 
 // rota POST: pra disparar o cruzamento de dados
 app.post('/api/executar-reconciliacao', async (req, res) => {
    try {
-      const resultadosProntos = await executarReconciliacao(); 
+      const resultadosProntos = await executarReconciliacao();
 
       if (!resultadosProntos || resultadosProntos.length === 0) {
-         return res.status(400).json({ erro: 'Nenhum dado encontrado para cruzar.'}); // pra ter certeza que o resultadosProntos tem algo pra adicionar no inserirResultado
+         return res.status(400).json({ erro: 'Nenhum dado encontrado para cruzar.' }); // pra ter certeza que o resultadosProntos tem algo pra adicionar no inserirResultado
       }
 
       // mandando os resultados pro banco de dados
       await inserirResultados(resultadosProntos);
-
 
       const itensDivergentes = resultadosProntos.filter(item => item.tipo_resultado !== 'MATCH_PERFEITO')
 
@@ -110,7 +118,7 @@ app.post('/api/executar-reconciliacao', async (req, res) => {
 
    } catch (erro) {
       console.error(erro);
-      res.status(500).json({ erro: 'Falha ao executar motor de reconciliação.'});
+      res.status(500).json({ erro: 'Falha ao executar motor de reconciliação.' });
    }
 });
 
@@ -119,6 +127,7 @@ app.get('/api/dashboard', async (req, res) => {
    try {
       const dados = await obterDadosDashboard();
       res.status(200).json(dados);
+
    } catch (erro) {
       console.error('Erro ao buscar dados do dashboard:', erro);
       res.status(500).json({ erro: 'Falha ao carregar indicadores do dashboard.' });
@@ -130,9 +139,10 @@ app.get('/api/relatorios', async (req, res) => {
    try {
       const relatorio = await obterDadosRelatorio();
       res.status(200).json(relatorio);
+
    } catch (erro) {
       console.error('Erro ao gerar relatório gerencial:', erro);
-      res.status(500).json({ erro: 'Falha ao carregar relatório gerencial.'});
+      res.status(500).json({ erro: 'Falha ao carregar relatório gerencial.' });
    }
 });
 
@@ -141,9 +151,45 @@ app.get('/api/historico', async (req, res) => {
    try {
       const historico = await obterHistoricoReconciliacoes();
       res.status(200).json(historico);
+
    } catch (erro) {
       console.error('Erro ao buscar histórico de reconciliações:', erro);
-      res.status(500).json({ erro: 'Falha ao carregar histórico.'});
+      res.status(500).json({ erro: 'Falha ao carregar histórico.' });
+   }
+});
+
+// rota get: listar lotes de reconciliação
+app.get('/api/lotes', async (req, res) => {
+   try {
+      const lotes = await listarLotes();
+      res.status(200).json(lotes);
+
+   } catch (erro) {
+      console.error('Erro ao listar lotes de reconciliação:', erro);
+      res.status(500).json({ erro: 'Falha ao listar lotes.' });
+   }
+});
+
+// rota delete: excluir lote de reconciliação
+app.delete('/api/lotes/:id', async (req, res) => {
+   const id = Number(req.params.id);
+
+   if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ erro: 'ID de lote inválido.' });
+   }
+
+   try {
+      const excluiu = await excluirLote(id);
+
+      if (!excluiu) {
+         return res.status(404).json({ erro: 'Lote não encontrado.' });
+      }
+
+      res.status(200).json({ msg: 'Lote e registros vinculados removidos com sucesso.' });
+
+   } catch (erro) {
+      console.error('Erro ao excluir lote de reconciliação:', erro);
+      res.status(500).json({ erro: 'Falha ao excluir lote.' });
    }
 });
 

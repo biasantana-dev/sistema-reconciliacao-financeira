@@ -1,33 +1,35 @@
 const db = require('../config/db');
 
 // função pra inserir multiplas vendas de uma vez
-const inserirVendas = async (arrayVendas) => {
+const inserirVendas = async (arrayVendas, idLote) => {
    if (arrayVendas.length === 0) return;
 
    // o pacote mysql2 exige que os multiplos valores sejam formatados como um array de arrays
    const valores = arrayVendas.map(venda => [
+      idLote, // id do lote de conciliação
       venda.id_pedido,
       venda.data_venda,
       venda.valor_esperado
    ]);
 
    // o comando IGNORE previne que a API quebre caso envie o mesmo arquivo CSV duas vezes
-   const query = 'INSERT IGNORE INTO vendas_sistema (id_pedido, data_venda, valor_esperado) VALUES ?';
+   const query = 'INSERT IGNORE INTO vendas_sistema (id_lote, id_pedido, data_venda, valor_esperado) VALUES ?';
 
    await db.query(query, [valores]);
 };
 
 // funçao pra inserir multiplos registros do extrato de uma vez
-const inserirExtrato = async (arrayExtrato) => {
+const inserirExtrato = async (arrayExtrato, idLote) => {
    if (arrayExtrato.length === 0) return;
 
    const valores = arrayExtrato.map(extrato => [
+      idLote, // id do lote de conciliação
       extrato.codigo_transacao_banco,
       extrato.data_compensacao,
       extrato.valor_recebido
    ]);
 
-   const query = 'INSERT IGNORE INTO extrato_bancario (codigo_transacao_banco, data_compensacao, valor_recebido) VALUES ?';
+   const query = 'INSERT IGNORE INTO extrato_bancario (id_lote, codigo_transacao_banco, data_compensacao, valor_recebido) VALUES ?';
 
    await db.query(query, [valores]);
 };
@@ -37,13 +39,14 @@ const inserirResultados = async (arrayResultados) => {
 
    // transforma a lista de objs em uma matriz pra o mySQL
    const valores = arrayResultados.map(resultado => [
+      resultado.id_lote, 
       resultado.id_venda,
       resultado.id_extrato,
       resultado.tipo_resultado,
       resultado.valor_diferenca
    ]);
 
-   const query = 'INSERT INTO resultado_reconciliacao (id_venda, id_extrato, tipo_resultado, valor_diferenca) VALUES ?';
+   const query = 'INSERT INTO resultado_reconciliacao (id_lote, id_venda, id_extrato, tipo_resultado, valor_diferenca) VALUES ?';
 
    await db.query(query, [valores]);
 };
@@ -171,7 +174,6 @@ const obterDadosRelatorio = async () => {
       ORDER BY ABS(r.valor_diferenca) DESC, r.id ASC
    `);
 
-
    // totais gerenciais de perdas (falta receber) vs sobras (não identificado)
    let perdasApurar = 0; // valor esperado > recebido (ausente no banco + taxas/ dif valor)
    let sobrasNaoIdentificadas = 0; // dinheiro no banco sem venda no sistema
@@ -239,4 +241,53 @@ const obterHistoricoReconciliacoes = async () => {
    }));
 };
 
-module.exports = { inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio, obterHistoricoReconciliacoes };
+// função pra criar um lote de conciliação
+const criarLote = async ({ arquivoVendas, arquivoExtrato, totalVendas, totalExtrato}) => {
+   const query = `
+      INSERT INTO lotes_reconciliacao (arquivo_vendas, arquivo_extrato, total_vendas, total_extrato)
+      VALUES (?, ?, ?, ?)
+   `;
+
+   const [resultado] = await db.query(query, [
+      arquivoVendas,
+      arquivoExtrato,
+      totalVendas,
+      totalExtrato
+   ]);
+
+   return resultado.insertId;
+};
+
+// função pra listar todos os lotes de conciliação
+const listarLotes = async () => {
+   const [rows] = await db.query(`
+      SELECT 
+         l.id,
+         l.arquivo_vendas,
+         l.arquivo_extrato,
+         l.total_vendas,
+         l.total_extrato,
+         DATE_FORMAT(l.criado_em, '%Y-%m-%d %H:%i:%s') AS criado_em,
+         COUNT(r.id) AS total_cruzamentos,
+         COALESCE(SUM(CASE WHEN r.tipo_resultado <> 'MATCH_PERFEITO' THEN 1 ELSE 0 END), 0) AS total_divergencias
+      FROM lotes_reconciliacao l
+      LEFT JOIN resultado_reconciliacao r ON r.id_lote = l.id
+      GROUP BY l.id
+      ORDER BY l.id DESC
+   `);
+
+   return rows.map(lote => ({
+      ...lote,
+      total_cruzamentos: Number(lote.total_cruzamentos || 0),
+      total_divergencias: Number(lote.total_divergencias || 0)
+   }));
+};
+
+const excluirLote = async (id) => {
+   const [resultado] = await db.query('DELETE FROM lotes_reconciliacao WHERE id = ?', [id]);
+
+   // retorna true se algum registro foi excluido, false caso não exista
+  return resultado.affectedRows > 0;
+};
+
+module.exports = { inserirVendas, inserirExtrato, inserirResultados, obterDadosDashboard, obterDadosRelatorio, obterHistoricoReconciliacoes, criarLote, listarLotes, excluirLote};

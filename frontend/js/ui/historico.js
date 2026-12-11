@@ -69,7 +69,7 @@ const renderizarTabelaHistorico = (lista) => {
       return;
    }
 
-   tbody.innerHTML = lista.map(item => {
+   tbody.innerHTML = lista.map((item, index) => {
       const statusInfo = mapaStatusHistorico[item.tipo_resultado] || { texto: item.tipo_resultado, classe: 'aviso' };
 
       // determina os identificadores principais e secundarios pra exibiçao
@@ -79,6 +79,7 @@ const renderizarTabelaHistorico = (lista) => {
       const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
       const classeDiferenca = diferencaAbsoluta > 0 ? 'col-numero valor-destaque' : 'col-numero';
       const codigoRegistro = `#${String(item.id).padStart(3, '0')}`;
+      const atraso = Math.min(index * 18, 240);
 
       const renderizarDataCelula = (dataISO) => {
          const formatada = formatarDataBR(dataISO);
@@ -86,7 +87,7 @@ const renderizarTabelaHistorico = (lista) => {
       };
 
       return `
-         <tr>
+         <tr class="animar-entrada" style="animation-delay: ${atraso}ms">
             <td><span class="id-registro-tag">${codigoRegistro}</span></td>
             <td>
                <div class="celula-ids">
@@ -111,10 +112,81 @@ const atualizarListaFiltrada = () => {
    renderizarTabelaHistorico(obterRegistrosFiltrados());
 };
 
-export async function carregarHistorico() {
-   const btnAtualizar = document.getElementById('btn-atualizar-historico');
-   if (btnAtualizar) btnAtualizar.disabled = true;
+async function carregarLotes() {
+   const container = document.getElementById('lista-lotes-container');
+   if (!container) return;
 
+   container.innerHTML = '<p class="texto-vazio">Carregando lotes...</p>';
+
+   try {
+      const resposta = await fetch('http://localhost:3000/api/lotes');
+      if (!resposta.ok) throw new Error('Falha ao buscar lotes');
+
+      const lotes = await resposta.json();
+
+      if (!lotes || lotes.length === 0) {
+         container.innerHTML = '<p class="texto-vazio">Nenhum lote importado até o momento.</p>';
+         return;
+      }
+
+      container.innerHTML = lotes.map(lote => `
+         <div class="lote-item">
+            <div class="lote-info">
+               <span class="lote-titulo">Lote #${lote.id} · ${lote.arquivo_vendas} + ${lote.arquivo_extrato}</span>
+               <span class="lote-meta">
+                  Importado em ${lote.criado_em} · ${lote.total_cruzamentos} registros (${lote.total_divergencias} divergências)
+               </span>
+            </div>
+            <button type="button" class="btn-excluir-lote" data-id="${lote.id}">
+               Excluir
+            </button>
+         </div>
+      `).join('');
+
+   } catch (erro) {
+      console.error('Erro ao carregar lotes:', erro);
+      container.innerHTML = '<p class="texto-vazio">Não foi possível carregar os lotes.</p>';
+   }
+}
+
+// função pra excluir lote e atualizar a lista de lotes na tela
+async function excluirLoteUI(id, botao) {
+   const confirmou = window.confirm(`Tem certeza que deseja excluir o Lote #${id}? Todos os registros vinculados a essa importação serão removidos.`);
+
+   if (!confirmou) return;
+
+   // desabilita o botao e mostra feedback visual
+   if (botao) {
+      botao.disabled = true;
+      botao.textContent = 'Excluindo...';
+   }
+
+   try {
+      const resposta = await fetch(`http://localhost:3000/api/lotes/${id}`, { method: 'DELETE' });
+
+      if (!resposta.ok) {
+         // 
+         const erroDados = await resposta.json().catch(() => ({}));
+         throw new Error(erroDados.erro || 'Falha ao excluir lote.');
+      }
+
+      await Promise.all([
+         carregarLotes(),
+         carregarHistorico()
+      ]);
+
+   } catch (erro) {
+      console.error('Erro ao excluir lote:', erro);
+      alert(erro.message);
+
+      if (botao) {
+         botao.disabled = false;
+         botao.textContent = 'Excluir';
+      }
+   }
+}
+
+export async function carregarHistorico() {
    try {
       const resposta = await fetch('http://localhost:3000/api/historico');
       if (!resposta.ok) throw new Error('Falha ao buscar histórico de reconciliações.');
@@ -124,8 +196,6 @@ export async function carregarHistorico() {
       atualizarListaFiltrada();
    } catch (erro) {
       console.log('Erro ao carregar histórico:', erro);
-   } finally {
-      if (btnAtualizar) btnAtualizar.disabled = false;
    }
 }
 
@@ -134,7 +204,6 @@ export function inicializarEventosHistorico() {
    const inputBusca = document.getElementById('busca-historico');
    const inputData = document.getElementById('filtro-data-historico');
    const btnLimpar = document.getElementById('btn-limpar-filtros-historico');
-   const btnAtualizar = document.getElementById('btn-atualizar-historico');
 
    const dropdown = document.getElementById('dropdown-filtro-historico');
    const btnTrigger = document.getElementById('btn-dropdown-historico');
@@ -142,6 +211,11 @@ export function inicializarEventosHistorico() {
    const textoSelecionado = document.getElementById('texto-dropdown-historico');
    const inputHidden = document.getElementById('filtro-status-historico');
    const itensMenu = document.querySelectorAll('#menu-dropdown-historico .dropdown-item');
+
+   const modalLotes = document.getElementById('modal-lotes');
+   const btnAbrirModal = document.getElementById('btn-abrir-modal');
+   const btnFecharModal = document.getElementById('btn-fechar-modal');
+   const listaLotesContainer = document.getElementById('lista-lotes-container');
 
    if (inputBusca) inputBusca.addEventListener('input', atualizarListaFiltrada);
    if (inputData) inputData.addEventListener('change', atualizarListaFiltrada);
@@ -205,5 +279,34 @@ export function inicializarEventosHistorico() {
       });
    }
 
-   if (btnAtualizar) btnAtualizar.addEventListener('click', carregarHistorico);
+   if (modalLotes && btnAbrirModal && btnFecharModal && listaLotesContainer) {
+      const fecharModal = () => modalLotes.classList.add('oculto');
+
+      // abre modal e sempre busca a lista atualizada do banco
+      btnAbrirModal.addEventListener('click', async () => {
+         modalLotes.classList.remove('oculto');
+         await carregarLotes();
+      });
+
+      // fecha no botao X
+      btnFecharModal.addEventListener('click', fecharModal);
+
+      // fecha ao clicar no fundo escuro fora da caixa do modal
+      modalLotes.addEventListener('click', e => {
+         if (e.target === modalLotes) fecharModal();
+      });
+
+      // fecha ao apertar ESC
+      document.addEventListener('keydown', e => {
+         if (e.key === 'Escape' && !modalLotes.classList.contains('oculto')) fecharModal();
+      });
+
+      listaLotesContainer.addEventListener('click', async e => {
+         const btnExcluir = e.target.closest('.btn-excluir-lote');
+         if (!btnExcluir) return;
+
+         const idLote = btnExcluir.dataset.id;
+         await excluirLoteUI(idLote, btnExcluir);
+      });
+   }
 }

@@ -65,6 +65,18 @@ const renderizarBalancoRelatorio = (resumo = {}) => {
    const elLiquido = document.getElementById('rel-balanco-liquido');
    const sinal = liquido > 0 ? '+' : '';
    elLiquido.textContent = `${sinal}${formatarMoeda(liquido)}`;
+
+   [
+      document.getElementById('rel-balanco-perdas'),
+      document.getElementById('rel-balanco-sobras'),
+      document.getElementById('rel-balanco-prazo'),
+      elLiquido
+   ].forEach(el => {
+      if (!el) return;
+      el.classList.remove('animar-entrada');
+      void el.offsetWidth;
+      el.classList.add('animar-entrada');
+   });
 };
 
 const renderizarBarrasCategorias = (categorias) => {
@@ -94,7 +106,7 @@ const renderizarBarrasCategorias = (categorias) => {
                </span>
             </div>
             <div class="categoria-barra-trilho">
-               <div class="categoria-barra-preenchimento" style="width: ${percentual}%"></div>
+               <div class="categoria-barra-preenchimento" style="width: 0%" data-width="${percentual}%"></div>
             </div>
          </div>
       `;
@@ -105,6 +117,13 @@ const renderizarBarrasCategorias = (categorias) => {
          const filtroAtual = document.getElementById('filtro-tipo-relatorio')?.value || 'TODOS';
          const novoFiltro = filtroAtual === barra.dataset.tipo ? 'TODOS' : barra.dataset.tipo;
          aplicarFiltro(novoFiltro);
+      });
+   });
+
+   // requestAnimationFrame pra garantir que a animaçao de preenchimento da barra seja aplicada depois da renderizaçao do DOM
+   requestAnimationFrame(() => {
+      container.querySelectorAll('.categoria-barra-preenchimento').forEach(barra => {
+         barra.style.width = barra.dataset.width;
       });
    });
 };
@@ -122,7 +141,7 @@ const renderizarTabelaItens = (lista) => {
       return;
    }
 
-   tbody.innerHTML = lista.map(item => {
+   tbody.innerHTML = lista.map((item, index) => {
       const info = obterInfoCategoria(item.tipo_resultado);
 
       const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
@@ -132,9 +151,10 @@ const renderizarTabelaItens = (lista) => {
 
       const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
       const classeDiferenca = diferencaAbsoluta > 0 ? 'col-numero valor-destaque' : 'col-numero';
+      const atraso = Math.min(index * 22, 240)
 
       return `
-         <tr>
+         <tr class="animar-entrada" style="animation-delay: ${atraso}ms">
             <td>
                <div class="celula-ids">
                   <span class="id-principal">${idPrincipal}</span>
@@ -218,9 +238,6 @@ export const exportarDivergenciasCSV = () => {
 };
 
 export async function carregarRelatorios() {
-   const btnAtualizar = document.getElementById('btn-atualizar-relatorio');
-   if (btnAtualizar) btnAtualizar.disabled = true;
-
    try {
       const resposta = await fetch('http://localhost:3000/api/relatorios');
       if (!resposta.ok) throw new Error('Falha ao buscar relatório gerencial');
@@ -233,8 +250,6 @@ export async function carregarRelatorios() {
       renderizarTabelaItens(obterItensFiltrados());
    } catch (erro) {
       console.error('Erro ao carregar Relatórios:', erro);
-   } finally {
-      if (btnAtualizar) btnAtualizar.disabled = false;
    }
 }
 
@@ -244,7 +259,6 @@ export function inicializarEventosRelatorios() {
    const menu = document.getElementById('menu-dropdown-relatorio');
    const itensMenu = document.querySelectorAll('#menu-dropdown-relatorio .dropdown-item');
 
-   const btnAtualizar = document.getElementById('btn-atualizar-relatorio');
    const btnExportar = document.getElementById('btn-exportar-csv');
 
    if (btnTrigger && menu && dropdown) {
@@ -274,7 +288,5 @@ export function inicializarEventosRelatorios() {
          }
       });
    }
-
-   if (btnAtualizar) btnAtualizar.addEventListener('click', carregarRelatorios);
    if (btnExportar) btnExportar.addEventListener('click', exportarDivergenciasCSV);
 }
