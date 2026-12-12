@@ -1,5 +1,7 @@
 let historicoCache = [];
 
+import { API_BASE_URL } from '../config.js';
+
 const formatarMoeda = (valor) => {
    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 };
@@ -119,7 +121,7 @@ async function carregarLotes() {
    container.innerHTML = '<p class="texto-vazio">Carregando lotes...</p>';
 
    try {
-      const resposta = await fetch('http://localhost:3000/api/lotes');
+      const resposta = await fetch(`${API_BASE_URL}/api/lotes`);
       if (!resposta.ok) throw new Error('Falha ao buscar lotes');
 
       const lotes = await resposta.json();
@@ -162,7 +164,7 @@ async function excluirLoteUI(id, botao) {
    }
 
    try {
-      const resposta = await fetch(`http://localhost:3000/api/lotes/${id}`, { method: 'DELETE' });
+      const resposta = await fetch(`${API_BASE_URL}/api/lotes/${id}`, { method: 'DELETE' });
 
       if (!resposta.ok) {
          // 
@@ -188,7 +190,7 @@ async function excluirLoteUI(id, botao) {
 
 export async function carregarHistorico() {
    try {
-      const resposta = await fetch('http://localhost:3000/api/historico');
+      const resposta = await fetch(`${API_BASE_URL}/api/historico`);
       if (!resposta.ok) throw new Error('Falha ao buscar histórico de reconciliações.');
 
       // atualiza o cache com os dados recebidos da API

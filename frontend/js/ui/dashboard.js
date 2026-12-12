@@ -1,6 +1,8 @@
 let chartEvolucao = null;
 let chartStatus = null;
 
+import { API_BASE_URL } from '../config.js';
+
 const formatarMoeda = valor => Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const mapaBadges = {
@@ -13,7 +15,7 @@ const mapaBadges = {
 // exportar dashboard pra o arquivo app.js
 export async function carregarDashboard() {
    try {
-      const resposta = await fetch('http://localhost:3000/api/dashboard');
+      const resposta = await fetch(`${API_BASE_URL}/api/dashboard`);
       if (!resposta.ok) throw new Error('Falha ao buscar métricas');
 
       const dados = await resposta.json();

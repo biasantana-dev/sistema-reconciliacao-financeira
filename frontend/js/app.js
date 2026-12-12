@@ -2,6 +2,7 @@
 import { carregarDashboard } from "./ui/dashboard.js";
 import { carregarRelatorios, inicializarEventosRelatorios } from './ui/relatorios.js';
 import { carregarHistorico, inicializarEventosHistorico } from './ui/historico.js';
+import { API_BASE_URL } from './config.js';
 
 document.addEventListener('DOMContentLoaded', () => {
    // selecão dos elementos do DOM
@@ -183,21 +184,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
          // enviar os arquivos csv pra serem salvos no mySQL
          const processarNoServidor = async () => {
-            const resUpload = await fetch('http://localhost:3000/api/reconciliacao', {
+            const resUpload = await fetch(`${API_BASE_URL}/api/reconciliacao`, {
                method: 'POST',
                body: formData
             });
             if (!resUpload.ok) throw new Error(`Erro no upload: ${resUpload.status}`);
 
             // dispara o motor de cruzamento
-            const resMotor = await fetch('http://localhost:3000/api/executar-reconciliacao', {
+            const resMotor = await fetch(`${API_BASE_URL}/api/executar-reconciliacao`, {
                method: 'POST'
             });
             if (!resMotor.ok) throw new Error(`Erro no cruzamento: ${resMotor.status}`);
 
             return resMotor.json();
          }
-
 
          // executa o servidor e o cronômetro em paralelo e pega o retorno do servidor
          const [dados] = await Promise.all([processarNoServidor(), tempoMinimoLoading]);

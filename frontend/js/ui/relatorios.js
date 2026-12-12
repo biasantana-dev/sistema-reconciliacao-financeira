@@ -1,5 +1,7 @@
 let itensCache = [];
 
+import { API_BASE_URL } from '../config.js';
+
 const formatarMoeda = (valor) => {
    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 };
@@ -239,7 +241,7 @@ export const exportarDivergenciasCSV = () => {
 
 export async function carregarRelatorios() {
    try {
-      const resposta = await fetch('http://localhost:3000/api/relatorios');
+      const resposta = await fetch(`${API_BASE_URL}/api/relatorios`);
       if (!resposta.ok) throw new Error('Falha ao buscar relatório gerencial');
 
       const dados = await resposta.json();
