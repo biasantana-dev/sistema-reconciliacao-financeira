@@ -51,7 +51,7 @@ const inserirResultados = async (arrayResultados) => {
    await db.query(query, [valores]);
 };
 
-const obterDadosDashboard = async () => {
+const obterDadosDashboard = async (idLote = null) => {
    const whereLote = idLote ? 'WHERE r.id_lote = ?' : ''; 
    const andLote = idLote ? 'AND r.id_lote = ?' : '';
    const params = idLote ? [idLote] : []; // array de parametros pra query, vazio se nao tiver idLote
@@ -143,7 +143,7 @@ const obterDadosDashboard = async () => {
 };
 
 // funcao pra relatórios 
-const obterDadosRelatorio = async () => {
+const obterDadosRelatorio = async (idLote = null) => {
    const andLote = idLote ? 'AND r.id_lote = ?' : '';
    const params = idLote ? [idLote] : [];
 
