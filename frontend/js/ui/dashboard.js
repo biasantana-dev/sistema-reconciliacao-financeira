@@ -15,8 +15,11 @@ const mapaBadges = {
 // exportar dashboard pra o arquivo app.js
 export async function carregarDashboard() {
    try {
-      const resposta = await fetch(`${API_BASE_URL}/api/dashboard`);
-      if (!resposta.ok) throw new Error('Falha ao buscar métricas');
+      const loteId = document.getElementById('filtro-lote-dashboard')?.value || 'TODOS';
+      const query = loteId !== 'TODOS' ? `?loteId=${encodeURIComponent(loteId)}` : '';
+
+      const resposta = await fetch(`${API_BASE_URL}/api/dashboard${query}`);
+      if (!resposta.ok) throw new Error('Falha ao buscar métricas.');
 
       const dados = await resposta.json();
       atualizarKPIs(dados.kpis);
@@ -29,6 +32,54 @@ export async function carregarDashboard() {
    }
 }
 
+export function inicializarEventosDashboard() {
+   const dropdown = document.getElementById('dropdown-lote-dashboard');
+   const btnTrigger = document.getElementById('btn-dropdown-lote-dashboard');
+   const menu = document.getElementById('menu-dropdown-lote-dashboard');
+   const inputHidden = document.getElementById('filtro-lote-dashboard');
+   const textoSelecionado = document.getElementById('texto-dropdown-lote-dashboard');
+
+   if(!dropdown || !btnTrigger || !menu) return; // verifica se os elementos existem antes de adicionar eventos
+
+   btnTrigger.addEventListener('click', e => {
+      e.stopPropagation();
+      const estaAberto = !menu.classList.contains('oculto');
+      menu.classList.toggle('oculto', estaAberto); // alterna a visibilidade do menu
+      dropdown.classList.toggle('aberto', !estaAberto); 
+      btnTrigger.setAttribute('aria-expanded', String(!estaAberto));
+   });
+
+   menu.addEventListener('click', async e => {
+      const item = e.target.closest('.dropdown-item'); // verifica se o clique foi em um item do dropdown
+      if (!item) return;
+
+      const valor = item.dataset.value;
+      
+      if (inputHidden) inputHidden.value = valor;
+      if (textoSelecionado) textoSelecionado.textContent = item.textContent.trim(); // atualiza o texto do btn com o item selecionado
+
+      menu.querySelectorAll('.dropdown-item').forEach(el => {
+         const ativo = el === item; // verifica se o item atual é o selecionado
+         el.classList.toggle('active', ativo); 
+         el.setAttribute('aria-selected', String(ativo));
+      });
+
+      menu.classList.add('oculto'); // fecha o menu
+      dropdown.classList.remove('aberto');
+      btnTrigger.setAttribute('aria-expanded', 'false');
+
+      await carregarDashboard(); // recarrega o dashboard com novo filtro
+   });
+
+   document.addEventListener('click', e => {
+      // fecha o dropdown se clicar fora dele
+      if (!dropdown.contains(e.target)) { 
+         menu.classList.add('oculto');
+         dropdown.classList.remove('aberto');
+         btnTrigger.setAttribute('aria-expanded', 'false');
+      }
+   });
+}  
 
 // ataualizar os kpis de forma dinamica
 function atualizarKPIs(kpis) {
@@ -131,7 +182,6 @@ function renderizarTabelaDivergencias(lista) {
       return;
    }
 
-   
    lista.forEach(item => {
       const info = mapaBadges[item.tipo_resultado] || { texto: item.tipo_resultado, classe: 'aviso' };
       const idPrincipal = item.id_pedido || item.codigo_transacao_banco || 'Sem identificação';
@@ -150,7 +200,7 @@ function renderizarTabelaDivergencias(lista) {
       </td>
       <td><span class="badge-status ${info.classe}">${info.texto}</span></td>
       <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
-      <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
+      <td class="col-numero ${item.tipo_resultado === 'DIFERENCA_VALOR' ? 'valor-destaque celula-aviso' : ''}">${formatarMoeda(item.valor_recebido)}</td>
       <td class="col-numero valor-destaque">${formatarMoeda(diferencaAbsoluta)}</td>
    `;
 

@@ -80,6 +80,8 @@ const renderizarTabelaHistorico = (lista) => {
 
       const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
       const classeDiferenca = diferencaAbsoluta > 0 ? 'col-numero valor-destaque' : 'col-numero';
+      const classeDataBanco = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-prazo' : '';
+      const classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'valor-destaque celula-aviso' : '';
       const codigoRegistro = `#${String(item.id).padStart(3, '0')}`;
       const atraso = Math.min(index * 18, 240);
 
@@ -98,9 +100,9 @@ const renderizarTabelaHistorico = (lista) => {
                </div>
             </td>
             <td class="col-data">${renderizarDataCelula(item.data_venda)}</td>
-<td class="col-data">${renderizarDataCelula(item.data_compensacao)}</td>
+<td class="col-data ${classeDataBanco}">${renderizarDataCelula(item.data_compensacao)}</td>
             <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
-            <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
+            <td class="col-numero ${classeValorRecebido}">${formatarMoeda(item.valor_recebido)}</td>
             <td class="${classeDiferenca}">${formatarMoeda(diferencaAbsoluta)}</td>
             <td class="col-status">
                <span class="badge-status ${statusInfo.classe}">${statusInfo.texto}</span>

@@ -1,5 +1,5 @@
 // importando o arquivo de dashboard 
-import { carregarDashboard } from "./ui/dashboard.js";
+import { carregarDashboard, inicializarEventosDashboard } from "./ui/dashboard.js";
 import { carregarRelatorios, inicializarEventosRelatorios } from './ui/relatorios.js';
 import { carregarHistorico, inicializarEventosHistorico } from './ui/historico.js';
 import { API_BASE_URL } from './config.js';
@@ -203,6 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
          const [dados] = await Promise.all([processarNoServidor(), tempoMinimoLoading]);
 
          renderizarResultados(dados);
+         await carregarOpcoesLotes();
          irParaEtapa(3);
 
       } catch (erro) {
@@ -411,7 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
       botao.disabled = true;
 
       try {
-         const tempoMinimo = new Promise(resolve => setTimeout(resolve, 400)); 
+         const tempoMinimo = new Promise(resolve => setTimeout(resolve, 400));
          await Promise.all([funcaoCarregar(), tempoMinimo]);
 
       } finally {
@@ -420,9 +421,85 @@ document.addEventListener('DOMContentLoaded', () => {
       }
    }
 
+   // função pra carregar as opções de lotes no select
+   async function carregarOpcoesLotes() {
+      try {
+         const resposta = await fetch(`${API_BASE_URL}/api/lotes`);
+         if (!resposta.ok) return;
+
+         const dados = await resposta.json();
+         const lotes = Array.isArray(dados) ? dados : (dados.lotes || []); // garantir que seja um array
+
+         // atualizar os selects de lote no dashboard e relatorio
+         const seletores = [
+            {
+               menu: document.getElementById('menu-dropdown-lote-dashboard'),
+               input: document.getElementById('filtro-lote-dashboard'),
+               texto: document.getElementById('texto-dropdown-lote-dashboard')
+            },
+            {
+               menu: document.getElementById('menu-dropdown-lote-relatorio'),
+               input: document.getElementById('filtro-lote-relatorio'),
+               texto: document.getElementById('texto-dropdown-lote-relatorio')
+            }
+         ];
+
+         seletores.forEach(({ menu, input, texto }) => {
+            if (!menu || !input || !texto) return;
+
+
+            const valorAtual = input.value || 'TODOS';
+            const loteAindaExiste = valorAtual === 'TODOS' || lotes.some(l => String(l.id) === valorAtual) // verifica se o valor atual ainda existe na lista de lotes
+            const selecionado = loteAindaExiste ? valorAtual : 'TODOS';
+
+            if (!loteAindaExiste) {
+               input.value = 'TODOS';
+               texto.textContent = 'Todos os lotes (Consolidado)';
+            }
+
+            menu.innerHTML = `
+               <li class="dropdown-item ${selecionado === 'TODOS' ? 'active' : ''}"
+                  data-value="TODOS" role="option" aria-selected="${selecionado === 'TODOS'}">
+                  Todos os lotes (Consolidado)
+               </li>
+            `;
+
+            lotes.forEach(lote => {
+               const [dataParte] = String(lote.criado_em || '').split(' ');
+               const [ano, mes, dia] = dataParte.split('-');
+               const dataFormatada = `${dia}/${mes}/${ano}`;
+               const label = dataFormatada ? `Lote #${lote.id} (${dataFormatada})` : `Lote #${lote.id}`; // se nao tiver data, mostra só o id do lote
+               const ativo = String(lote.id) === selecionado;
+
+               const li = document.createElement('li');
+               li.className = `dropdown-item ${ativo ? 'active' : ''}`;
+               li.dataset.value = String(lote.id);
+               li.setAttribute('role', 'option');
+               li.setAttribute('aria-selected', String(ativo));
+               li.textContent = label;
+               menu.appendChild(li);
+            });
+         });
+      } catch (erro) {
+         console.error('Erro ao carregar opções de lotes:', erro);
+      }
+   }
+
    // ouvintes de evento nos botoes de atualizar
-   btnAtualizarDashboard?.addEventListener('click', () => atualizarComFeedback(btnAtualizarDashboard, carregarDashboard));
-   btnAtualizarRelatorio?.addEventListener('click', () => atualizarComFeedback(btnAtualizarRelatorio, carregarRelatorios));
+   btnAtualizarDashboard?.addEventListener('click', () => 
+      atualizarComFeedback(btnAtualizarDashboard, async () => {
+         await carregarOpcoesLotes();
+         await carregarDashboard();
+      })
+   );
+
+   btnAtualizarRelatorio?.addEventListener('click', () => 
+      atualizarComFeedback(btnAtualizarRelatorio, async () => {
+         await carregarOpcoesLotes();
+         await carregarRelatorios();
+      })
+   );
+
    btnAtualizarHistorico?.addEventListener('click', () => atualizarComFeedback(btnAtualizarHistorico, carregarHistorico));
 
    // ouvinte dos botoes de filtro 
@@ -467,7 +544,7 @@ document.addEventListener('DOMContentLoaded', () => {
    document.querySelectorAll('.nav-sidebar a[data-view]').forEach(link => {
       link.addEventListener('click', async e => {
          e.preventDefault();
-         if(link.classList.contains('active')) return;
+         if (link.classList.contains('active')) return;
          const viewAlvo = link.dataset.view;
 
          document.querySelectorAll('.nav-sidebar a').forEach(a => a.classList.remove('active'));
@@ -479,12 +556,22 @@ document.addEventListener('DOMContentLoaded', () => {
          document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('oculto'));
          document.querySelector(`#view-${viewAlvo}`).classList.remove('oculto');
 
-         if (viewAlvo === 'dashboard') await carregarDashboard();
-         if (viewAlvo === 'relatorios') await carregarRelatorios();
+         if (viewAlvo === 'dashboard') {
+            await carregarOpcoesLotes();
+            await carregarDashboard();
+         } 
+
+         if (viewAlvo === 'relatorios') {
+            await carregarOpcoesLotes();
+            await carregarRelatorios();
+         } 
+
          if (viewAlvo === 'historico') await carregarHistorico();
       });
    });
 
+   inicializarEventosDashboard();
    inicializarEventosRelatorios();
    inicializarEventosHistorico();
+   carregarOpcoesLotes();
 });

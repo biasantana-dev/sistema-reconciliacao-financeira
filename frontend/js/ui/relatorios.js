@@ -153,7 +153,9 @@ const renderizarTabelaItens = (lista) => {
 
       const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
       const classeDiferenca = diferencaAbsoluta > 0 ? 'col-numero valor-destaque' : 'col-numero';
-      const atraso = Math.min(index * 22, 240)
+      const classeDataBanco = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-prazo' : '';
+      classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'valor-destaque celula-aviso' : '';
+      const atraso = Math.min(index * 22, 240);
 
       return `
          <tr class="animar-entrada" style="animation-delay: ${atraso}ms">
@@ -164,12 +166,12 @@ const renderizarTabelaItens = (lista) => {
                </div>
             </td>
             <td class="col-data">${renderizarDataCelula(item.data_venda)}</td>
-            <td class="col-data">${renderizarDataCelula(item.data_compensacao)}</td>
+            <td class="col-data ${classeDataBanco}">${renderizarDataCelula(item.data_compensacao)}</td>
             <td>
                <span class="badge-status ${info.classe}">${info.texto}</span>
             </td>
             <td class="col-numero">${formatarMoeda(item.valor_esperado)}</td>
-            <td class="col-numero">${formatarMoeda(item.valor_recebido)}</td>
+            <td class="col-numero ${classeValorRecebido}">${formatarMoeda(item.valor_recebido)}</td>
             <td class="${classeDiferenca}">${formatarMoeda(diferencaAbsoluta)}</td>
          </tr>
       `;
@@ -231,8 +233,11 @@ export const exportarDivergenciasCSV = () => {
    const link = document.createElement('a');
    const dataHoje = new Date().toISOString().split('T')[0];
 
+   const loteId = document.getElementById('filtro-lote-relatorio')?.value || 'TODOS';
+   const sufixoLote = loteId !== 'TODOS' ? `-lote-${loteId}` : ''; // 
+
    link.href = url;
-   link.setAttribute('download', `recon-divergencias-${dataHoje}.csv`);
+   link.setAttribute('download', `recon-divergencias${sufixoLote}-${dataHoje}.csv`);
    document.body.appendChild(link);
    link.click();
    document.body.removeChild(link);
@@ -241,8 +246,11 @@ export const exportarDivergenciasCSV = () => {
 
 export async function carregarRelatorios() {
    try {
+      const loteId = document.getElementById('filtro-lote-relatorio')?.value || 'TODOS';
+      const query = loteId !== 'TODOS' ? `?loteId=${encodeURIComponent(loteId)}` : '';
+
       const resposta = await fetch(`${API_BASE_URL}/api/relatorios`);
-      if (!resposta.ok) throw new Error('Falha ao buscar relatório gerencial');
+      if (!resposta.ok) throw new Error('Falha ao buscar relatório gerencial.');
 
       const dados = await resposta.json();
       itensCache = dados.itens || [];
@@ -260,6 +268,12 @@ export function inicializarEventosRelatorios() {
    const btnTrigger = document.getElementById('btn-dropdown-relatorio');
    const menu = document.getElementById('menu-dropdown-relatorio');
    const itensMenu = document.querySelectorAll('#menu-dropdown-relatorio .dropdown-item');
+
+   const dropdownLote = document.getElementById('dropdown-lote-relatorio');
+   const btnTriggerLote = document.getElementById('btn-dropdown-lote-relatorio');
+   const menuLote = document.getElementById('menu-dropdown-lote-relatorio');
+   const inputLote = document.getElementById('filtro-lote-relatorio');
+   const textoLote = document.getElementById('texto-dropdown-lote-relatorio');
 
    const btnExportar = document.getElementById('btn-exportar-csv');
 
@@ -290,5 +304,46 @@ export function inicializarEventosRelatorios() {
          }
       });
    }
+
+   if (btnTriggerLote && menuLote && dropdownLote) {
+      btnTriggerLote.addEventListener('click', e => {
+         e.stopPropagation();
+         const estaAberto = !menuLote.classList.contains('oculto');
+         menuLote.classList.toggle('oculto', estaAberto);
+         dropdownLote.classList.toggle('aberto', !estaAberto);
+         btnTriggerLote.setAttribute('aria-expanded', String(!estaAberto));
+      });
+
+      menuLote.addEventListener('click', async e => {
+         const item = e.target.closest('.dropdown-item');
+         if (!item) return;
+
+         const valor = item.dataset.value;
+      
+         if (inputLote) inputLote.value = valor;
+         if (textoLote) textoLote.textContent = item.textContent.trim();
+
+         menuLote.querySelectorAll('.dropdown-item').forEach(el => {
+            const ativo = el === item;
+            el.classList.toggle('active', ativo);
+            el.setAttribute('aria-selected', String(ativo));
+         });
+
+         menuLote.classList.add('oculto');
+         dropdownLote.classList.remove('aberto');
+         btnTriggerLote.setAttribute('aria-expanded', 'false');
+
+         await carregarRelatorios();
+
+         document.addEventListener('click', e => {
+            if (!dropdownLote.contains(e.target)) {
+               menuLote.classList.add('oculto');
+               dropdownLote.classList.remove('aberto');
+               btnTriggerLote.setAttribute('aria-expanded', 'false');
+            }
+         });
+      });
+   }
+
    if (btnExportar) btnExportar.addEventListener('click', exportarDivergenciasCSV);
 }
