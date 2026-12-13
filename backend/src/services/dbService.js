@@ -52,6 +52,10 @@ const inserirResultados = async (arrayResultados) => {
 };
 
 const obterDadosDashboard = async () => {
+   const whereLote = idLote ? 'WHERE r.id_lote = ?' : ''; 
+   const andLote = idLote ? 'AND r.id_lote = ?' : '';
+   const params = idLote ? [idLote] : []; // array de parametros pra query, vazio se nao tiver idLote
+
    // kpis e contagem por status
    const [resumoRows] = await db.query(`
       SELECT 
@@ -66,7 +70,8 @@ const obterDadosDashboard = async () => {
          SUM(CASE WHEN r.tipo_resultado = 'NAO_ENCONTRADO_NO_SISTEMA' THEN 1 ELSE 0 END) AS qtd_ausente_sistema
       FROM resultado_reconciliacao r
       LEFT JOIN extrato_bancario e ON r.id_extrato = e.id
-   `);
+      ${whereLote}
+   `, params);
 
    // evoluçao diaria: vendas vs extrato
    const [evolucaoRows] = await db.query(`
@@ -79,10 +84,11 @@ const obterDadosDashboard = async () => {
       LEFT JOIN vendas_sistema v ON r.id_venda = v.id
       LEFT JOIN extrato_bancario e ON r.id_extrato = e.id
       WHERE COALESCE(v.data_venda, e.data_compensacao) IS NOT NULL
+      ${andLote}
       GROUP BY data_label, data_ordem
       ORDER BY data_ordem ASC 
       LIMIT 10
-   `);
+   `, params);
 
    // 5 maiores divergencias pra ação rapida
    const [divergenciasRows] = await db.query(`
@@ -98,9 +104,10 @@ const obterDadosDashboard = async () => {
       LEFT JOIN vendas_sistema v ON r.id_venda = v.id
       LEFT JOIN extrato_bancario e ON r.id_extrato = e.id
       WHERE r.tipo_resultado <> 'MATCH_PERFEITO'
+      ${andLote}
       ORDER BY ABS(r.valor_diferenca) DESC
       LIMIT 5
-   `);
+   `, params);
 
    const resumo = resumoRows[0];
    const totalTransacoes = Number(resumo.total_transacoes || 0);
@@ -137,6 +144,9 @@ const obterDadosDashboard = async () => {
 
 // funcao pra relatórios 
 const obterDadosRelatorio = async () => {
+   const andLote = idLote ? 'AND r.id_lote = ?' : '';
+   const params = idLote ? [idLote] : [];
+
    // resumo agrupado por tipo de divergencia
    const [resumoCategorias] = await db.query(`
          SELECT   
@@ -150,10 +160,11 @@ const obterDadosRelatorio = async () => {
          LEFT JOIN vendas_sistema v ON r.id_venda = v.id
          LEFT JOIN extrato_bancario e ON r.id_extrato = e.id 
          WHERE r.tipo_resultado <> 'MATCH_PERFEITO'
+         ${andLote}
          GROUP BY r.tipo_resultado
          ORDER BY impacto_absoluto DESC 
          
-      `);
+      `, params);
 
    // lista detalhada de todas as divergencias pra auditoria e exportaçao csv
    const [divergenciasDetalhadas] = await db.query(`
@@ -171,8 +182,9 @@ const obterDadosRelatorio = async () => {
       LEFT JOIN vendas_sistema v ON r.id_venda = v.id
       LEFT JOIN extrato_bancario e ON r.id_extrato = e.id
       WHERE r.tipo_resultado <> 'MATCH_PERFEITO'
+      ${andLote}
       ORDER BY ABS(r.valor_diferenca) DESC, r.id ASC
-   `);
+   `, params);
 
    // totais gerenciais de perdas (falta receber) vs sobras (não identificado)
    let perdasApurar = 0; // valor esperado > recebido (ausente no banco + taxas/ dif valor)

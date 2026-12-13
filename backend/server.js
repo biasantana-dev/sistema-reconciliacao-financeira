@@ -14,7 +14,7 @@ const app = express();
 const PORT = process.env.PORT || 3000; // porta onde o servidor vai rodar localmente
 
 // middleware (seguranças e tradutores da api)
-const origensPermitidas = (process.env.FRONTEND_URL || 'http://127.0.0.1:5500,http://localhost:5500') // 
+const origensPermitidas = (process.env.FRONTEND_URL || 'http://127.0.0.1:5500')
    .split(',') //  
    .map(url => url.trim())
    .filter(Boolean);
@@ -140,10 +140,26 @@ app.post('/api/executar-reconciliacao', async (req, res) => {
    }
 });
 
+
+// função auxiliar pra extrair o id do lote da query string
+function extrairIdLote (loteId) {
+   if (!loteId || loteId === 'TODOS') return null; // se não tiver id ou for "TODOS", retorna null pra pegar todos os lotes
+
+   const id = Number(loteId);
+
+   if (!Number.isInteger(id) || id <=0) return NaN; // se não for numero inteiro positivo, retorna NaN
+
+   return id;
+}
+
 // rota get: dados consolidados no dashboard
 app.get('/api/dashboard', async (req, res) => {
    try {
-      const dados = await obterDadosDashboard();
+      const idLote = extrairIdLote(req.query.loteId); // pega o id do lote da query string
+
+      if (Number.isNaN(idLote)) return res.status(400).json({ erro: 'O parâmetro loteId deve ser um inteiro positivo.' });
+
+      const dados = await obterDadosDashboard(idLote); // se idLote for null, pega todos os lotes
       res.status(200).json(dados);
 
    } catch (erro) {
@@ -155,7 +171,11 @@ app.get('/api/dashboard', async (req, res) => {
 // rota get: relatório gerencial de perdas, pendencias e divergencias
 app.get('/api/relatorios', async (req, res) => {
    try {
-      const relatorio = await obterDadosRelatorio();
+      const idLote = extrairIdLote(req.query.loteId);
+
+      if (Number.isNaN(idLote)) return res.status(400).json({ erro: 'O parâmetro loteId deve ser um inteiro positivo.' });
+
+      const relatorio = await obterDadosRelatorio(idLote);
       res.status(200).json(relatorio);
 
    } catch (erro) {
