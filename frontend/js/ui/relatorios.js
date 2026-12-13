@@ -154,7 +154,7 @@ const renderizarTabelaItens = (lista) => {
       const diferencaAbsoluta = Math.abs(Number(item.valor_diferenca || 0));
       const classeDiferenca = diferencaAbsoluta > 0 ? 'col-numero valor-destaque' : 'col-numero';
       const classeDataBanco = item.tipo_resultado === 'DIFERENCA_DATA' ? 'celula-prazo' : '';
-      classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'valor-destaque celula-aviso' : '';
+      const classeValorRecebido = item.tipo_resultado === 'DIFERENCA_VALOR' ? 'valor-destaque celula-aviso' : '';
       const atraso = Math.min(index * 22, 240);
 
       return `
