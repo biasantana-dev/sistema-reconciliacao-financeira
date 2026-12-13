@@ -190,9 +190,3 @@ BNC-9003,2026-12-13,340.00
 
 5. **Abra o frontend:**
    Abra o arquivo `frontend/index.html` usando uma extensão como o **Live Server** no VS Code. Quando roda em `localhost` ou `127.0.0.1`, o `config.js` aponta automaticamente para `http://localhost:3000`.
-
----
-
-## Autora
-
-Feito por **Beatriz Santana** — [GitHub](https://github.com/biasantana-dev)
